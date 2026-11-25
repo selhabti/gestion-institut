@@ -427,7 +427,7 @@ export function SeanceEditor({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-samedi={draft.samedi}>
       {nonew ? (
         <div className="rounded-2xl border-2 border-slate-300 bg-slate-100 p-4">
           <p className="text-sm font-semibold text-slate-700">

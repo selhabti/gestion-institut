@@ -369,7 +369,19 @@ export function MemoModal({ member, onClose }: MemoModalProps) {
     setOriginEighth(eighthOf(suggestion.origine));
     setArriveHizb(hizbOf(suggestion.arrive));
     setArriveEighth(eighthOf(suggestion.arrive));
-  }, [memo.suggestion?.origine, memo.suggestion?.arrive, memo.profile]);
+    if (
+      RYTHME_OPTIONS.some((option) => option.value === suggestion.weekly)
+    ) {
+      setRythme(suggestion.weekly);
+    }
+    if (suggestion.lastValidatedWeek) {
+      setDateDebut(
+        prochainSamedi(
+          new Date(`${suggestion.lastValidatedWeek}T12:00:00Z`)
+        )
+      );
+    }
+  }, [memo.suggestion, memo.profile]);
 
   useEffect(() => {
     if (!profile) return;
@@ -406,6 +418,7 @@ export function MemoModal({ member, onClose }: MemoModalProps) {
       setDraft(null);
       return;
     }
+    setDraft(null);
     let active = true;
     memo
       .prepareSamedi(selectedSamedi)

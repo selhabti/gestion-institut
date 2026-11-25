@@ -195,19 +195,26 @@ const ouvrirMemoMembre = async (p: Page, nom: string): Promise<void> => {
     .waitFor({ state: "visible", timeout: 30_000 });
 };
 
-const attendreBlocs = async (p: Page): Promise<void> => {
-  const nouveau = p.getByTestId("bloc-nouveau");
+const attendreBlocs = async (p: Page, date: string): Promise<void> => {
+  const racine = p.locator(`[data-samedi="${date}"]`);
   try {
-    await nouveau.waitFor({ state: "visible", timeout: 15_000 });
+    await racine.waitFor({ state: "visible", timeout: 15_000 });
   } catch {
     const preparer = p.getByRole("button", { name: "Préparer" });
     if (await preparer.isVisible().catch(() => false)) {
       await preparer.click();
     }
-    await nouveau.waitFor({ state: "visible", timeout: 15_000 });
+    await racine.waitFor({ state: "visible", timeout: 15_000 });
   }
-  await p.getByTestId("bloc-recent").waitFor({ state: "visible", timeout: 15_000 });
-  await p.getByTestId("bloc-ancien").waitFor({ state: "visible", timeout: 15_000 });
+  await racine
+    .getByTestId("bloc-nouveau")
+    .waitFor({ state: "visible", timeout: 15_000 });
+  await racine
+    .getByTestId("bloc-recent")
+    .waitFor({ state: "visible", timeout: 15_000 });
+  await racine
+    .getByTestId("bloc-ancien")
+    .waitFor({ state: "visible", timeout: 15_000 });
 };
 
 const remplirPosition = async (
@@ -397,7 +404,7 @@ export async function ouvrirSamedi(
   const dateInput = p.locator('input[type="date"]:visible').first();
   await dateInput.waitFor({ state: "visible", timeout: 30_000 });
   await dateInput.fill(d);
-  await attendreBlocs(p);
+  await attendreBlocs(p, d);
 }
 
 export async function lireBlocs(p: Page): Promise<Blocs> {
@@ -441,35 +448,39 @@ export async function saisir(p: Page, s: Saisie): Promise<void> {
       .click();
   }
 
+  const statut = s.nouveau;
+  const attenteSeance = p.waitForResponse(
+    (response) => {
+      if (response.request().method() !== "POST") return false;
+      if (!response.url().includes("/rest/v1/seances")) return false;
+      const body = response.request().postData() ?? "";
+      return body.includes(`"nouveau_statut":"${statut}"`);
+    },
+    { timeout: 30_000 }
+  );
+
   await p.getByTestId("btn-enregistrer").click();
 
-  const succes = p
-    .getByText("Séance enregistrée", { exact: true })
-    .last();
-  const echec = p
-    .getByText("Impossible d'enregistrer la séance", { exact: true })
-    .last();
-  try {
-    await succes.waitFor({ state: "visible", timeout: 30_000 });
-  } catch {
-    if (await echec.isVisible().catch(() => false)) {
-      throw new Error("L'enregistrement de la séance a échoué.");
-    }
+  const seanceResponse = await attenteSeance;
+  if (!seanceResponse.ok()) {
     throw new Error(
-      "Aucune confirmation d'enregistrement de la séance n'est apparue."
+      `Échec d'enregistrement de la séance (HTTP ${seanceResponse.status()}).`
     );
   }
 
-  await p.waitForFunction(
-    () => {
-      const bouton = document.querySelector(
-        '[data-testid="btn-enregistrer"]'
-      ) as HTMLButtonElement | null;
-      return Boolean(bouton && !bouton.disabled);
-    },
-    undefined,
+  const profilResponse = await p.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      response.url().includes("/rest/v1/eleves_memo"),
     { timeout: 30_000 }
   );
+  if (!profilResponse.ok()) {
+    throw new Error(
+      `Échec de mise à jour du profil mémo (HTTP ${profilResponse.status()}).`
+    );
+  }
+
+  await p.waitForTimeout(100);
 }
 
 export async function lireCycles(p: Page): Promise<number> {
