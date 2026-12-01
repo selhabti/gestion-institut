@@ -55,7 +55,9 @@ export const PaymentsAdminTab = ({
       });
   }, [members, search]);
 
-  const relances = rows.filter((r) => r.overdue).length;
+  const relances = rows.filter(
+    (r) => r.hasPlan && r.paid < r.total
+  ).length;
   const encaisse = rows.reduce((s, r) => s + r.paid, 0);
 
   return (
