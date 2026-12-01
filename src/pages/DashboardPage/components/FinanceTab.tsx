@@ -313,6 +313,21 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     URL.revokeObjectURL(url);
   };
 
+  const planTableRows = useMemo(() => {
+    const rank = (row: PlanRow) =>
+      row.overdue.length > 0 ? 0 : row.remaining > 0 ? 1 : 2;
+    return [...financeData.planRows].sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        b.daysLate - a.daysLate ||
+        a.member.lastName.localeCompare(b.member.lastName)
+    );
+  }, [financeData.planRows]);
+
+  const enCoursCount = financeData.planRows.filter(
+    (row) => row.overdue.length === 0 && row.remaining > 0
+  ).length;
+
   return (
     <div className="space-y-6">
       <Card>
@@ -467,19 +482,31 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <AlertTriangle className="h-5 w-5 text-amber-500" />
-              Retardataires - plans de paiement
+              Plans de paiement - échéances et retards
             </CardTitle>
             <CardDescription>
-              {financeData.latePlans.length} élève
-              {financeData.latePlans.length > 1 ? "s" : ""} avec au moins une
-              échéance en retard
+              {financeData.plansCount} plan(s) · {financeData.latePlans.length}{" "}
+              en retard · {enCoursCount} en cours · {financeData.soldesCount}{" "}
+              soldé(s)
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {financeData.latePlans.length === 0 ? (
-              <div className="text-center py-8 text-emerald-600">
-                <CheckCircle className="h-12 w-12 mx-auto mb-3" />
-                <p className="font-semibold">Aucun retard de paiement.</p>
+            {financeData.planRows.length === 0 ? (
+              <div className="text-center py-8 text-slate-500">
+                <p className="font-semibold">
+                  Aucun plan de paiement configuré.
+                </p>
+                <p className="text-sm mt-1">
+                  Créez les plans (150€ en 1 à 5 échéances) depuis Paiements.
+                </p>
+                <Button
+                  className="mt-4"
+                  variant="outline"
+                  onClick={() => onManagePlans?.()}
+                >
+                  <CreditCard className="h-4 w-4 mr-1" />
+                  Gérer les plans
+                </Button>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -490,6 +517,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                       <th className="pb-3 font-medium">Prénom</th>
                       <th className="pb-3 font-medium">Groupe</th>
                       <th className="pb-3 font-medium">Plan</th>
+                      <th className="pb-3 font-medium">Statut</th>
                       <th className="pb-3 font-medium">Échéances en retard</th>
                       <th className="pb-3 font-medium">Prochaine</th>
                       <th className="pb-3 font-medium">Reste</th>
@@ -497,68 +525,100 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                     </tr>
                   </thead>
                   <tbody>
-                    {financeData.latePlans.map((row) => (
-                      <tr
-                        key={row.member.id}
-                        className="border-b last:border-0 hover:bg-slate-50"
-                      >
-                        <td className="py-3 font-medium uppercase">
-                          {row.member.lastName}
-                        </td>
-                        <td className="py-3 uppercase">
-                          {row.member.firstName}
-                        </td>
-                        <td className="py-3">
-                          <Badge variant="outline">{row.member.group}</Badge>
-                        </td>
-                        <td className="py-3">
-                          <p className="font-semibold">
-                            {row.paid}€ / {row.total}€
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {row.plan.length} échéance
-                            {row.plan.length > 1 ? "s" : ""}
-                          </p>
-                        </td>
-                        <td className="py-3">
-                          <p className="font-semibold text-rose-700">
-                            {row.overdue.length} éch. · {row.overdueAmount}€
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            n°{row.overdue.map((entry) => entry.number).join(", ")} —{" "}
-                            {formatDue(row.oldestDue)} · {row.daysLate} j
-                          </p>
-                        </td>
-                        <td className="py-3 text-slate-600">
-                          {row.nextDue
-                            ? `${formatDue(row.nextDue)} · ${row.nextAmount ?? 0}€`
-                            : "—"}
-                        </td>
-                        <td className="py-3 font-semibold">{row.remaining}€</td>
-                        <td className="py-3">
-                          <div className="flex items-center gap-1">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => onManagePlans?.()}
-                            >
-                              <CreditCard className="h-4 w-4 mr-1" />
-                              Gérer
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-slate-600"
-                              onClick={() => void exclude(row.member.id)}
-                              title="Ne pas compter cet élève dans la recette ni les retardataires"
-                            >
-                              <EyeOff className="h-4 w-4 mr-1" />
-                              Exclure
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                    {planTableRows.map((row) => {
+                      const statut =
+                        row.overdue.length > 0
+                          ? "En retard"
+                          : row.remaining <= 0
+                          ? "Soldé"
+                          : "En cours";
+                      const statutClass =
+                        statut === "En retard"
+                          ? "bg-rose-100 text-rose-700 border-rose-200"
+                          : statut === "Soldé"
+                          ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                          : "bg-blue-50 text-blue-700 border-blue-200";
+                      return (
+                        <tr
+                          key={row.member.id}
+                          className="border-b last:border-0 hover:bg-slate-50"
+                        >
+                          <td className="py-3 font-medium uppercase">
+                            {row.member.lastName}
+                          </td>
+                          <td className="py-3 uppercase">
+                            {row.member.firstName}
+                          </td>
+                          <td className="py-3">
+                            <Badge variant="outline">{row.member.group}</Badge>
+                          </td>
+                          <td className="py-3">
+                            <p className="font-semibold">
+                              {row.paid}€ / {row.total}€
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {row.plan.length} échéance
+                              {row.plan.length > 1 ? "s" : ""}
+                            </p>
+                          </td>
+                          <td className="py-3">
+                            <Badge className={statutClass}>{statut}</Badge>
+                          </td>
+                          <td className="py-3">
+                            {row.overdue.length > 0 ? (
+                              <>
+                                <p className="font-semibold text-rose-700">
+                                  {row.overdue.length} éch. ·{" "}
+                                  {row.overdueAmount}€
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  n°
+                                  {row.overdue
+                                    .map((entry) => entry.number)
+                                    .join(", ")}{" "}
+                                  — {formatDue(row.oldestDue)} · {row.daysLate}{" "}
+                                  j
+                                </p>
+                              </>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 text-slate-600">
+                            {row.nextDue
+                              ? `${formatDue(row.nextDue)} · ${
+                                  row.nextAmount ?? 0
+                                }€`
+                              : "—"}
+                          </td>
+                          <td className="py-3 font-semibold">
+                            {row.remaining}€
+                          </td>
+                          <td className="py-3">
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => onManagePlans?.()}
+                              >
+                                <CreditCard className="h-4 w-4 mr-1" />
+                                Gérer
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-slate-600"
+                                onClick={() => void exclude(row.member.id)}
+                                title="Ne pas compter cet élève dans la recette ni les retardataires"
+                              >
+                                <EyeOff className="h-4 w-4 mr-1" />
+                                Exclure
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
