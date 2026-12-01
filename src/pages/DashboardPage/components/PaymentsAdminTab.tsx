@@ -19,9 +19,13 @@ import { capitalize } from "@/lib/utils";
 
 interface PaymentsAdminTabProps {
   members: Member[];
+  onDataChanged?: () => void;
 }
 
-export const PaymentsAdminTab = ({ members }: PaymentsAdminTabProps) => {
+export const PaymentsAdminTab = ({
+  members,
+  onDataChanged,
+}: PaymentsAdminTabProps) => {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Member | null>(null);
 
@@ -186,7 +190,11 @@ export const PaymentsAdminTab = ({ members }: PaymentsAdminTabProps) => {
             </DialogDescription>
           </DialogHeader>
           {selected && (
-            <PaymentPlanSection memberId={selected.id} enabled={!!selected} />
+            <PaymentPlanSection
+              memberId={selected.id}
+              enabled={!!selected}
+              onChanged={onDataChanged}
+            />
           )}
         </DialogContent>
       </Dialog>

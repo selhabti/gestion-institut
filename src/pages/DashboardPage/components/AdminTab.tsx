@@ -321,12 +321,19 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
 
       {adminSubTab === "paiements" ? (
         isAttanzil ? (
-          <PaymentsAdminTab members={members} />
+          <PaymentsAdminTab
+            members={members}
+            onDataChanged={onDataChanged}
+          />
         ) : (
           <MonthlyPaymentsTab members={members} onDataChanged={onDataChanged} />
         )
       ) : adminSubTab === "finance" ? (
-        <FinanceTab members={members} onRefresh={onDataChanged} />
+        <FinanceTab
+          members={members}
+          onRefresh={onDataChanged}
+          onManagePlans={() => setAdminSubTab("paiements")}
+        />
       ) : adminSubTab === "cash" ? (
         <CashRegisterTab members={members} />
       ) : adminSubTab === "registration" ? (

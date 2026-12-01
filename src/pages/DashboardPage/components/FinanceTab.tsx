@@ -2,35 +2,54 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  DollarSign, Users, TrendingUp, TrendingDown,
+  Users, TrendingUp, TrendingDown,
   Download, AlertTriangle, CheckCircle, XCircle,
-  Clock, Calendar, BarChart3, Euro, FileSpreadsheet, Target, RefreshCw,
-  EyeOff, RotateCcw
+  Clock, Euro, FileSpreadsheet, Target, RefreshCw,
+  EyeOff, RotateCcw, CreditCard,
 } from "lucide-react";
 import { professorHoursService } from "@/services/professorHoursService";
 import { SessionsTable } from "@/components/professor/SessionsTable";
 import { getGroupFee } from "@/lib/fees";
 import { usePaymentExclusions } from "@/hooks/usePaymentExclusions";
+import { getCurrentInstitutId } from "@/lib/institutes";
+import { formatDateForInput } from "@/utils/dateUtils";
 import type { Member } from "@/types/member";
 import type { ProfessorSession } from "@/types/professorHours";
 
 const MONTHLY_FEE = 20;
 const HOURLY_RATE = 30;
 
+const formatDue = (date: string | null): string =>
+  date ? new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR") : "—";
+
 interface FinanceTabProps {
   members: Member[];
   onRefresh?: () => void;
+  onManagePlans?: () => void;
 }
 
-export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
+type PlanRow = {
+  member: Member;
+  plan: NonNullable<Member["paymentPlan"]>;
+  total: number;
+  paid: number;
+  remaining: number;
+  overdue: NonNullable<Member["paymentPlan"]>;
+  overdueAmount: number;
+  oldestDue: string | null;
+  daysLate: number;
+  nextDue: string | null;
+  nextAmount: number | null;
+};
+
+export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProps) => {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
   const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+  const isAttanzil = getCurrentInstitutId() === "attanzil";
+  const today = formatDateForInput(new Date());
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
   const [professorSessions, setProfessorSessions] = useState<ProfessorSession[]>([]);
@@ -60,35 +79,135 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
     const excludedMembers = members.filter((m) => excluded.has(m.id));
     const totalStudents = activeMembers.length;
 
-    const paymentsThisMonth = members.flatMap((m) =>
-      (m.payments || []).filter((p) => p.date && p.date.startsWith(selectedMonth))
-    );
-
-    const paidCount = paymentsThisMonth.length;
-    const latePayers = activeMembers.filter(
-      (m) => !m.payments?.some((p) => p.date && p.date.startsWith(selectedMonth))
-    );
-
-    const expectedRevenue = activeMembers.reduce(
-      (sum, m) => sum + getGroupFee(m.group),
-      0
-    );
-    const collectedRevenue = paymentsThisMonth.reduce((sum, p) => sum + (p.amount || MONTHLY_FEE), 0);
-
     const totalHours = professorSessions
       .filter((s) => s.status !== "cancelled")
       .reduce((sum, s) => sum + s.actualHours, 0);
     const professorCost = totalHours * HOURLY_RATE;
 
+    if (isAttanzil) {
+      const planRows: PlanRow[] = activeMembers
+        .map((member) => {
+          const plan = member.paymentPlan ?? [];
+          const total = plan.reduce(
+            (sum, entry) => sum + Number(entry.amount || 0),
+            0
+          );
+          const paid = plan
+            .filter((entry) => entry.paid)
+            .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+          const overdue = plan
+            .filter(
+              (entry) =>
+                !entry.paid && entry.due_date && entry.due_date < today
+            )
+            .sort((a, b) =>
+              String(a.due_date ?? "").localeCompare(String(b.due_date ?? ""))
+            );
+          const upcoming = plan
+            .filter(
+              (entry) =>
+                !entry.paid && entry.due_date && entry.due_date >= today
+            )
+            .sort((a, b) =>
+              String(a.due_date ?? "").localeCompare(String(b.due_date ?? ""))
+            );
+          const overdueAmount = overdue.reduce(
+            (sum, entry) => sum + Number(entry.amount || 0),
+            0
+          );
+          const oldestDue = overdue[0]?.due_date ?? null;
+          const daysLate = oldestDue
+            ? Math.max(
+                0,
+                Math.floor(
+                  (Date.parse(today) - Date.parse(oldestDue)) / 86_400_000
+                )
+              )
+            : 0;
+
+          return {
+            member,
+            plan,
+            total,
+            paid,
+            remaining: Math.max(0, total - paid),
+            overdue,
+            overdueAmount,
+            oldestDue,
+            daysLate,
+            nextDue: upcoming[0]?.due_date ?? null,
+            nextAmount: upcoming[0]?.amount ?? null,
+          };
+        })
+        .filter((row) => row.plan.length > 0);
+
+      const latePlans: PlanRow[] = planRows
+        .filter((row) => row.overdue.length > 0)
+        .sort(
+          (a, b) =>
+            b.daysLate - a.daysLate ||
+            a.member.lastName.localeCompare(b.member.lastName)
+        );
+      const plansCount = planRows.length;
+      const soldesCount = planRows.filter(
+        (row) => row.total > 0 && row.paid >= row.total
+      ).length;
+      const expectedRevenue = planRows.reduce(
+        (sum, row) => sum + row.total,
+        0
+      );
+      const collectedRevenue = planRows.reduce(
+        (sum, row) => sum + row.paid,
+        0
+      );
+      const netMargin = collectedRevenue - professorCost;
+      const projectedMargin = expectedRevenue - professorCost;
+
+      return {
+        totalStudents,
+        paidCount: soldesCount,
+        latePayers: [] as Member[],
+        latePlans,
+        planRows,
+        plansCount,
+        soldesCount,
+        excludedMembers,
+        expectedRevenue,
+        collectedRevenue,
+        totalHours,
+        professorCost,
+        netMargin,
+        projectedMargin,
+        recoverable: projectedMargin >= 0,
+      };
+    }
+
+    const paymentsThisMonth = members.flatMap((m) =>
+      (m.payments || []).filter((p) => p.date && p.date.startsWith(selectedMonth))
+    );
+    const paidCount = paymentsThisMonth.length;
+    const latePayers = activeMembers.filter(
+      (m) => !m.payments?.some((p) => p.date && p.date.startsWith(selectedMonth))
+    );
+    const expectedRevenue = activeMembers.reduce(
+      (sum, m) => sum + getGroupFee(m.group),
+      0
+    );
+    const collectedRevenue = paymentsThisMonth.reduce(
+      (sum, p) => sum + (p.amount || MONTHLY_FEE),
+      0
+    );
     const netMargin = collectedRevenue - professorCost;
-    // Si TOUS les élèves payaient : le coût professeur est-il recouvrable ?
     const projectedMargin = expectedRevenue - professorCost;
-    const recoverable = projectedMargin >= 0;
 
     return {
       totalStudents,
       paidCount,
       latePayers,
+      latePlans: [] as PlanRow[],
+      planRows: [] as PlanRow[],
+      plansCount: 0,
+      soldesCount: 0,
       excludedMembers,
       expectedRevenue,
       collectedRevenue,
@@ -96,9 +215,9 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
       professorCost,
       netMargin,
       projectedMargin,
-      recoverable,
+      recoverable: projectedMargin >= 0,
     };
-  }, [members, selectedMonth, professorSessions, excluded]);
+  }, [members, selectedMonth, professorSessions, excluded, isAttanzil, today]);
 
   const monthLabel = new Date(selYear, selMonth - 1).toLocaleDateString("fr-FR", {
     month: "long",
@@ -111,27 +230,62 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
   };
 
   const exportCSV = () => {
-    const rows = [
-      ["Nom", "Prénom", "Groupe", "Ville", "Paiement", "Montant"],
-      ...members.map((m) => {
-        const payment = (m.payments || []).find((p) => p.date?.startsWith(selectedMonth));
-        return [
-          m.lastName,
-          m.firstName,
-          m.group,
-          m.city || "",
-          payment ? "Payé" : "En attente",
-          payment ? `${payment.amount || MONTHLY_FEE}€` : "0€",
+    const rows = isAttanzil
+      ? [
+          [
+            "Nom",
+            "Prénom",
+            "Groupe",
+            "Total plan",
+            "Payé",
+            "Reste",
+            "Échéances en retard",
+            "Montant retard",
+            "Prochaine échéance",
+            "Statut",
+          ],
+          ...financeData.planRows.map((row) => [
+            row.member.lastName,
+            row.member.firstName,
+            row.member.group,
+            `${row.total}`,
+            `${row.paid}`,
+            `${row.remaining}`,
+            row.overdue
+              .map((entry) => `${entry.number} (${entry.due_date ?? ""})`)
+              .join(" | "),
+            `${row.overdueAmount}`,
+            row.nextDue ?? "",
+            row.remaining <= 0
+              ? "Soldé"
+              : row.overdue.length > 0
+              ? "En retard"
+              : "En cours",
+          ]),
+        ]
+      : [
+          ["Nom", "Prénom", "Groupe", "Ville", "Paiement", "Montant"],
+          ...members.map((m) => {
+            const payment = (m.payments || []).find((p) => p.date?.startsWith(selectedMonth));
+            return [
+              m.lastName,
+              m.firstName,
+              m.group,
+              m.city || "",
+              payment ? "Payé" : "En attente",
+              payment ? `${payment.amount || MONTHLY_FEE}€` : "0€",
+            ];
+          }),
         ];
-      }),
-    ];
     const csv = rows.map((r) => r.join(",")).join("\n");
     const BOM = "\uFEFF";
     const blob = new Blob([BOM + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cotisations-${selectedMonth}.csv`;
+    a.download = isAttanzil
+      ? `plans-paiement-${selectedMonth}.csv`
+      : `cotisations-${selectedMonth}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -165,11 +319,14 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
             <Euro className="h-6 w-6 text-emerald-600" />
-            Finances - Gestion des cotisations
+            {isAttanzil
+              ? "Finances - Plans de paiement"
+              : "Finances - Gestion des cotisations"}
           </CardTitle>
           <CardDescription>
-            Cotisations par groupe (Jeudi 10€ • Dimanche/Nouraniya 20€) et
-            coût professeur à {HOURLY_RATE}€/h
+            {isAttanzil
+              ? `Plans convenus (${150}€ en 1 à 5 échéances, ex. 30€/mois) et coût professeur à ${HOURLY_RATE}€/h`
+              : `Cotisations par groupe (Jeudi 10€ • Dimanche/Nouraniya 20€) et coût professeur à ${HOURLY_RATE}€/h`}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -193,7 +350,7 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
           </Button>
           <Button variant="outline" size="sm" onClick={exportCSV}>
             <Download className="h-4 w-4 mr-1" />
-            Cotisations CSV
+            {isAttanzil ? "Plans CSV" : "Cotisations CSV"}
           </Button>
           <Button variant="outline" size="sm" onClick={exportProfessorCSV}>
             <FileSpreadsheet className="h-4 w-4 mr-1" />
@@ -213,7 +370,9 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
               {financeData.expectedRevenue}€
             </p>
             <p className="text-sm text-slate-500 mt-1">
-              {financeData.totalStudents} élèves actifs
+              {isAttanzil
+                ? `${financeData.plansCount} plan(s) / ${financeData.totalStudents} élève(s)`
+                : `${financeData.totalStudents} élèves actifs`}
               {financeData.excludedMembers.length > 0
                 ? ` • ${financeData.excludedMembers.length} exclu(s)`
                 : ""}
@@ -231,7 +390,9 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
               {financeData.collectedRevenue}€
             </p>
             <p className="text-sm text-slate-500 mt-1">
-              {financeData.paidCount}/{financeData.totalStudents} payé
+              {isAttanzil
+                ? `${financeData.soldesCount}/${financeData.plansCount} plan(s) soldé(s)`
+                : `${financeData.paidCount}/${financeData.totalStudents} payé`}
             </p>
           </CardContent>
         </Card>
@@ -254,7 +415,7 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center gap-2 text-indigo-600 mb-2">
-              <BarChart3 className="h-5 w-5" />
+              <TrendingDown className="h-5 w-5" />
               <span className="text-sm font-medium">Marge nette</span>
             </div>
             <p className={`text-3xl font-bold ${financeData.netMargin >= 0 ? "text-emerald-700" : "text-red-700"}`}>
@@ -301,74 +462,180 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <AlertTriangle className="h-5 w-5 text-amber-500" />
-            Retardataires - {monthLabel}
-          </CardTitle>
-          <CardDescription>
-            {financeData.latePayers.length} élève{financeData.latePayers.length > 1 ? "s" : ""} n{"'"}ont pas encore payé
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {financeData.latePayers.length === 0 ? (
-            <div className="text-center py-8 text-emerald-600">
-              <CheckCircle className="h-12 w-12 mx-auto mb-3" />
-              <p className="font-semibold">Tous les élèves ont payé !</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-slate-500">
-                    <th className="pb-3 font-medium">Nom</th>
-                    <th className="pb-3 font-medium">Prénom</th>
-                    <th className="pb-3 font-medium">Groupe</th>
-                    <th className="pb-3 font-medium">Cotisation</th>
-                    <th className="pb-3 font-medium">Ville</th>
-                    <th className="pb-3 font-medium">Statut</th>
-                    <th className="pb-3 font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {financeData.latePayers.map((m) => (
-                    <tr key={m.id} className="border-b last:border-0 hover:bg-slate-50">
-                      <td className="py-3 font-medium uppercase">{m.lastName}</td>
-                      <td className="py-3 uppercase">{m.firstName}</td>
-                      <td className="py-3">
-                        <Badge variant="outline">{m.group}</Badge>
-                      </td>
-                      <td className="py-3 font-semibold">
-                        {getGroupFee(m.group)}€
-                      </td>
-                      <td className="py-3 text-slate-500">{m.city || "—"}</td>
-                      <td className="py-3">
-                        <Badge className="bg-red-100 text-red-700 border-red-200">
-                          <XCircle className="h-3 w-3 mr-1" />
-                          En attente
-                        </Badge>
-                      </td>
-                      <td className="py-3">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-slate-600"
-                          onClick={() => void exclude(m.id)}
-                          title="Ne pas compter cet élève dans la recette ni les retardataires"
-                        >
-                          <EyeOff className="h-4 w-4 mr-1" />
-                          Exclure
-                        </Button>
-                      </td>
+      {isAttanzil ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Retardataires - plans de paiement
+            </CardTitle>
+            <CardDescription>
+              {financeData.latePlans.length} élève
+              {financeData.latePlans.length > 1 ? "s" : ""} avec au moins une
+              échéance en retard
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {financeData.latePlans.length === 0 ? (
+              <div className="text-center py-8 text-emerald-600">
+                <CheckCircle className="h-12 w-12 mx-auto mb-3" />
+                <p className="font-semibold">Aucun retard de paiement.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-slate-500">
+                      <th className="pb-3 font-medium">Nom</th>
+                      <th className="pb-3 font-medium">Prénom</th>
+                      <th className="pb-3 font-medium">Groupe</th>
+                      <th className="pb-3 font-medium">Plan</th>
+                      <th className="pb-3 font-medium">Échéances en retard</th>
+                      <th className="pb-3 font-medium">Prochaine</th>
+                      <th className="pb-3 font-medium">Reste</th>
+                      <th className="pb-3 font-medium">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody>
+                    {financeData.latePlans.map((row) => (
+                      <tr
+                        key={row.member.id}
+                        className="border-b last:border-0 hover:bg-slate-50"
+                      >
+                        <td className="py-3 font-medium uppercase">
+                          {row.member.lastName}
+                        </td>
+                        <td className="py-3 uppercase">
+                          {row.member.firstName}
+                        </td>
+                        <td className="py-3">
+                          <Badge variant="outline">{row.member.group}</Badge>
+                        </td>
+                        <td className="py-3">
+                          <p className="font-semibold">
+                            {row.paid}€ / {row.total}€
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {row.plan.length} échéance
+                            {row.plan.length > 1 ? "s" : ""}
+                          </p>
+                        </td>
+                        <td className="py-3">
+                          <p className="font-semibold text-rose-700">
+                            {row.overdue.length} éch. · {row.overdueAmount}€
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            n°{row.overdue.map((entry) => entry.number).join(", ")} —{" "}
+                            {formatDue(row.oldestDue)} · {row.daysLate} j
+                          </p>
+                        </td>
+                        <td className="py-3 text-slate-600">
+                          {row.nextDue
+                            ? `${formatDue(row.nextDue)} · ${row.nextAmount ?? 0}€`
+                            : "—"}
+                        </td>
+                        <td className="py-3 font-semibold">{row.remaining}€</td>
+                        <td className="py-3">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onManagePlans?.()}
+                            >
+                              <CreditCard className="h-4 w-4 mr-1" />
+                              Gérer
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-slate-600"
+                              onClick={() => void exclude(row.member.id)}
+                              title="Ne pas compter cet élève dans la recette ni les retardataires"
+                            >
+                              <EyeOff className="h-4 w-4 mr-1" />
+                              Exclure
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Retardataires - {monthLabel}
+            </CardTitle>
+            <CardDescription>
+              {financeData.latePayers.length} élève
+              {financeData.latePayers.length > 1 ? "s" : ""} n{"'"}ont pas encore payé
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {financeData.latePayers.length === 0 ? (
+              <div className="text-center py-8 text-emerald-600">
+                <CheckCircle className="h-12 w-12 mx-auto mb-3" />
+                <p className="font-semibold">Tous les élèves ont payé !</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-slate-500">
+                      <th className="pb-3 font-medium">Nom</th>
+                      <th className="pb-3 font-medium">Prénom</th>
+                      <th className="pb-3 font-medium">Groupe</th>
+                      <th className="pb-3 font-medium">Cotisation</th>
+                      <th className="pb-3 font-medium">Ville</th>
+                      <th className="pb-3 font-medium">Statut</th>
+                      <th className="pb-3 font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {financeData.latePayers.map((m) => (
+                      <tr key={m.id} className="border-b last:border-0 hover:bg-slate-50">
+                        <td className="py-3 font-medium uppercase">{m.lastName}</td>
+                        <td className="py-3 uppercase">{m.firstName}</td>
+                        <td className="py-3">
+                          <Badge variant="outline">{m.group}</Badge>
+                        </td>
+                        <td className="py-3 font-semibold">
+                          {getGroupFee(m.group)}€
+                        </td>
+                        <td className="py-3 text-slate-500">{m.city || "—"}</td>
+                        <td className="py-3">
+                          <Badge className="bg-red-100 text-red-700 border-red-200">
+                            <XCircle className="h-3 w-3 mr-1" />
+                            En attente
+                          </Badge>
+                        </td>
+                        <td className="py-3">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-slate-600"
+                            onClick={() => void exclude(m.id)}
+                            title="Ne pas compter cet élève dans la recette ni les retardataires"
+                          >
+                            <EyeOff className="h-4 w-4 mr-1" />
+                            Exclure
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {financeData.excludedMembers.length > 0 && (
         <Card>
@@ -409,7 +676,6 @@ export const FinanceTab = ({ members, onRefresh }: FinanceTabProps) => {
         </Card>
       )}
 
-      {/* Heures professeur — tableau éditable (enregistrer / modifier / annuler une séance) */}
       <SessionsTable onChanged={() => setRefreshKey((k) => k + 1)} />
     </div>
   );

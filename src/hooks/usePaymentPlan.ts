@@ -12,7 +12,11 @@ export interface PlanInstallmentInput {
   dueDate: string; // YYYY-MM-DD
 }
 
-export const usePaymentPlan = (memberId: string | null, enabled: boolean) => {
+export const usePaymentPlan = (
+  memberId: string | null,
+  enabled: boolean,
+  onChanged?: () => void
+) => {
   const [entries, setEntries] = useState<PaymentPlanEntry[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -55,8 +59,9 @@ export const usePaymentPlan = (memberId: string | null, enabled: boolean) => {
       }
       await load();
       toast.success("Plan de paiement enregistré");
+      onChanged?.();
     },
-    [memberId, load]
+    [memberId, load, onChanged]
   );
 
   const markPaid = useCallback(
@@ -104,15 +109,17 @@ export const usePaymentPlan = (memberId: string | null, enabled: boolean) => {
           .eq("id", entry.id);
       }
       await load();
+      onChanged?.();
     },
-    [entries.length, load]
+    [entries.length, load, onChanged]
   );
 
   const deletePlan = useCallback(async () => {
     if (!memberId) return;
     await supabase.from("payment_plan").delete().eq("member_id", memberId);
     await load();
-  }, [memberId, load]);
+    onChanged?.();
+  }, [memberId, load, onChanged]);
 
   const total = entries.reduce((s, e) => s + Number(e.amount || 0), 0);
   const paidTotal = entries

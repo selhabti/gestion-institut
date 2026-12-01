@@ -12,24 +12,35 @@ import {
   MAX_INSTALLMENTS,
   type PlanInstallmentInput,
 } from "@/hooks/usePaymentPlan";
+import { formatDateForInput } from "@/utils/dateUtils";
 
 interface PaymentPlanSectionProps {
   memberId: string | null;
   enabled: boolean;
+  onChanged?: () => void;
 }
 
 export function PaymentPlanSection({
   memberId,
   enabled,
+  onChanged,
 }: PaymentPlanSectionProps) {
-  const plan = usePaymentPlan(memberId, enabled);
-  const [count, setCount] = useState(3);
+  const plan = usePaymentPlan(memberId, enabled, onChanged);
+  const [count, setCount] = useState(MAX_INSTALLMENTS);
   const [drafts, setDrafts] = useState<PlanInstallmentInput[]>([]);
 
   useEffect(() => {
     const per = Math.round((TOTAL_DUE / count) * 100) / 100;
+    const first = new Date();
+    first.setDate(1);
+    first.setMonth(first.getMonth() + 1);
     setDrafts(
-      Array.from({ length: count }, () => ({ amount: per, dueDate: "" }))
+      Array.from({ length: count }, (_, index) => ({
+        amount: per,
+        dueDate: formatDateForInput(
+          new Date(first.getFullYear(), first.getMonth() + index, 1)
+        ),
+      }))
     );
   }, [count]);
 
