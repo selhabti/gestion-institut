@@ -85,8 +85,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     const professorCost = totalHours * HOURLY_RATE;
 
     if (isAttanzil) {
-      const planRows: PlanRow[] = activeMembers
-        .map((member) => {
+      const allPlanRows: PlanRow[] = activeMembers.map((member) => {
           const plan = member.paymentPlan ?? [];
           const total = plan.reduce(
             (sum, entry) => sum + Number(entry.amount || 0),
@@ -138,9 +137,9 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             nextDue: upcoming[0]?.due_date ?? null,
             nextAmount: upcoming[0]?.amount ?? null,
           };
-        })
-        .filter((row) => row.plan.length > 0);
+        });
 
+      const planRows = allPlanRows.filter((row) => row.plan.length > 0);
       const latePlans: PlanRow[] = planRows
         .filter((row) => row.overdue.length > 0)
         .sort(
@@ -149,6 +148,9 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             a.member.lastName.localeCompare(b.member.lastName)
         );
       const plansCount = planRows.length;
+      const sansPlanCount = allPlanRows.filter(
+        (row) => row.plan.length === 0
+      ).length;
       const soldesCount = planRows.filter(
         (row) => row.total > 0 && row.paid >= row.total
       ).length;
@@ -169,7 +171,9 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
         latePayers: [] as Member[],
         latePlans,
         planRows,
+        allPlanRows,
         plansCount,
+        sansPlanCount,
         soldesCount,
         excludedMembers,
         expectedRevenue,
@@ -206,7 +210,9 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
       latePayers,
       latePlans: [] as PlanRow[],
       planRows: [] as PlanRow[],
+      allPlanRows: [] as PlanRow[],
       plansCount: 0,
+      sansPlanCount: 0,
       soldesCount: 0,
       excludedMembers,
       expectedRevenue,
@@ -315,14 +321,20 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
 
   const planTableRows = useMemo(() => {
     const rank = (row: PlanRow) =>
-      row.overdue.length > 0 ? 0 : row.remaining > 0 ? 1 : 2;
-    return [...financeData.planRows].sort(
+      row.plan.length === 0
+        ? 3
+        : row.overdue.length > 0
+        ? 0
+        : row.remaining > 0
+        ? 1
+        : 2;
+    return [...financeData.allPlanRows].sort(
       (a, b) =>
         rank(a) - rank(b) ||
         b.daysLate - a.daysLate ||
         a.member.lastName.localeCompare(b.member.lastName)
     );
-  }, [financeData.planRows]);
+  }, [financeData.allPlanRows]);
 
   const enCoursCount = financeData.planRows.filter(
     (row) => row.overdue.length === 0 && row.remaining > 0
@@ -487,11 +499,11 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             <CardDescription>
               {financeData.plansCount} plan(s) · {financeData.latePlans.length}{" "}
               en retard · {enCoursCount} en cours · {financeData.soldesCount}{" "}
-              soldé(s)
+              soldé(s) · {financeData.sansPlanCount} sans plan
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {financeData.planRows.length === 0 ? (
+            {financeData.allPlanRows.length === 0 ? (
               <div className="text-center py-8 text-slate-500">
                 <p className="font-semibold">
                   Aucun plan de paiement configuré.
@@ -527,13 +539,17 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                   <tbody>
                     {planTableRows.map((row) => {
                       const statut =
-                        row.overdue.length > 0
+                        row.plan.length === 0
+                          ? "Sans plan"
+                          : row.overdue.length > 0
                           ? "En retard"
                           : row.remaining <= 0
                           ? "Soldé"
                           : "En cours";
                       const statutClass =
-                        statut === "En retard"
+                        statut === "Sans plan"
+                          ? "bg-slate-100 text-slate-600 border-slate-200"
+                          : statut === "En retard"
                           ? "bg-rose-100 text-rose-700 border-rose-200"
                           : statut === "Soldé"
                           ? "bg-emerald-100 text-emerald-700 border-emerald-200"
@@ -553,13 +569,19 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                             <Badge variant="outline">{row.member.group}</Badge>
                           </td>
                           <td className="py-3">
-                            <p className="font-semibold">
-                              {row.paid}€ / {row.total}€
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {row.plan.length} échéance
-                              {row.plan.length > 1 ? "s" : ""}
-                            </p>
+                            {row.plan.length === 0 ? (
+                              <span className="text-slate-400">—</span>
+                            ) : (
+                              <>
+                                <p className="font-semibold">
+                                  {row.paid}€ / {row.total}€
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {row.plan.length} échéance
+                                  {row.plan.length > 1 ? "s" : ""}
+                                </p>
+                              </>
+                            )}
                           </td>
                           <td className="py-3">
                             <Badge className={statutClass}>{statut}</Badge>
@@ -592,7 +614,9 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                               : "—"}
                           </td>
                           <td className="py-3 font-semibold">
-                            {row.remaining}€
+                            {row.plan.length === 0
+                              ? "—"
+                              : `${row.remaining}€`}
                           </td>
                           <td className="py-3">
                             <div className="flex items-center gap-1">

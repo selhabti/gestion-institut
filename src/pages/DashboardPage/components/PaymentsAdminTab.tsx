@@ -139,7 +139,7 @@ export const PaymentsAdminTab = ({
                       ) : hasPlan ? (
                         <Badge variant="outline">En cours</Badge>
                       ) : (
-                        <Badge variant="outline">Aucun plan</Badge>
+                        <Badge variant="outline">Sans plan</Badge>
                       )}
                     </td>
                     <td className="py-3">
