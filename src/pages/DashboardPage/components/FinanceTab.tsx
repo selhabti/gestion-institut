@@ -23,6 +23,9 @@ const HOURLY_RATE = 30;
 const formatDue = (date: string | null): string =>
   date ? new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR") : "—";
 
+const formatPaidAt = (value: string | null | undefined): string =>
+  value ? new Date(value).toLocaleDateString("fr-FR") : "—";
+
 interface FinanceTabProps {
   members: Member[];
   onRefresh?: () => void;
@@ -531,9 +534,10 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                       <th className="pb-3 font-medium">Plan</th>
                       <th className="pb-3 font-medium">Statut</th>
                       <th className="pb-3 font-medium">Échéances en retard</th>
-                      <th className="pb-3 font-medium">Prochaine</th>
-                      <th className="pb-3 font-medium">Reste</th>
-                      <th className="pb-3 font-medium">Action</th>
+                      <th className="pb-3 font-medium">Échéance</th>
+                      <th className="pb-3 font-medium">Encaissé le</th>
+                      <th className="pb-3 pr-4 font-medium">Reste</th>
+                      <th className="pb-3 pl-4 font-medium">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -542,6 +546,27 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                         (entry) =>
                           entry.due_date?.slice(0, 7) === today.slice(0, 7)
                       );
+                      const nextUnpaid =
+                        [...row.plan]
+                          .filter((entry) => !entry.paid)
+                          .sort((a, b) => {
+                            const dateA = a.due_date ?? "";
+                            const dateB = b.due_date ?? "";
+                            return (
+                              dateA.localeCompare(dateB) || a.number - b.number
+                            );
+                          })[0] ?? null;
+                      const monthEntry = currentEntry ?? nextUnpaid;
+                      const paidEntries = row.plan
+                        .filter((entry) => entry.paid)
+                        .sort((a, b) =>
+                          String(a.paid_at ?? "").localeCompare(
+                            String(b.paid_at ?? "")
+                          )
+                        );
+                      const paidEntry = currentEntry?.paid
+                        ? currentEntry
+                        : paidEntries[paidEntries.length - 1] ?? null;
                       const statut =
                         row.plan.length === 0
                           ? "Sans plan"
@@ -625,19 +650,45 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                               <span className="text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3 text-slate-600">
-                            {row.nextDue
-                              ? `${formatDue(row.nextDue)} · ${
-                                  row.nextAmount ?? 0
-                                }€`
-                              : "—"}
+                          <td className="py-3">
+                            {monthEntry ? (
+                              <>
+                                <p className="font-semibold">
+                                  {monthEntry.amount}€
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {monthEntry.due_date
+                                    ? formatDue(monthEntry.due_date)
+                                    : "Ce mois · date à définir"}
+                                </p>
+                              </>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
                           </td>
-                          <td className="py-3 font-semibold">
+                          <td className="py-3">
+                            {paidEntry ? (
+                              <>
+                                <p className="font-medium">
+                                  {formatPaidAt(paidEntry.paid_at)}
+                                </p>
+                                <p className="text-xs text-slate-500">
+                                  {paidEntry === currentEntry
+                                    ? "Ce mois"
+                                    : "Dernier"}{" "}
+                                  · n°{paidEntry.number} · {paidEntry.amount}€
+                                </p>
+                              </>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-4 font-semibold">
                             {row.plan.length === 0
                               ? "—"
                               : `${row.remaining}€`}
                           </td>
-                          <td className="py-3">
+                          <td className="py-3 pl-4">
                             <div className="flex items-center gap-1">
                               <Button
                                 size="sm"
