@@ -33,12 +33,11 @@ export function PaymentPlanSection({
     const per = Math.round((TOTAL_DUE / count) * 100) / 100;
     const first = new Date();
     first.setDate(1);
-    first.setMonth(first.getMonth() + 1);
     setDrafts(
       Array.from({ length: count }, (_, index) => ({
         amount: per,
         dueDate: formatDateForInput(
-          new Date(first.getFullYear(), first.getMonth() + index, 1)
+          new Date(first.getFullYear(), first.getMonth() + index + 1, 0)
         ),
       }))
     );

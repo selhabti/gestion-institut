@@ -263,7 +263,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             `${row.overdueAmount}`,
             row.nextDue ?? "",
             row.remaining <= 0
-              ? "Soldé"
+              ? "Payé"
               : row.overdue.length > 0
               ? "En retard"
               : "En cours",
@@ -418,7 +418,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             </p>
             <p className="text-sm text-slate-500 mt-1">
               {isAttanzil
-                ? `${financeData.soldesCount}/${financeData.plansCount} plan(s) soldé(s)`
+                ? `${financeData.soldesCount}/${financeData.plansCount} plan(s) payé(s)`
                 : `${financeData.paidCount}/${financeData.totalStudents} payé`}
             </p>
           </CardContent>
@@ -499,7 +499,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             <CardDescription>
               {financeData.plansCount} plan(s) · {financeData.latePlans.length}{" "}
               en retard · {enCoursCount} en cours · {financeData.soldesCount}{" "}
-              soldé(s) · {financeData.sansPlanCount} sans plan
+              payé(s) · {financeData.sansPlanCount} sans plan
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -538,26 +538,40 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                   </thead>
                   <tbody>
                     {planTableRows.map((row) => {
+                      const currentEntry = row.plan.find(
+                        (entry) =>
+                          entry.due_date?.slice(0, 7) === today.slice(0, 7)
+                      );
                       const statut =
                         row.plan.length === 0
                           ? "Sans plan"
                           : row.overdue.length > 0
                           ? "En retard"
                           : row.remaining <= 0
-                          ? "Soldé"
-                          : "En cours";
+                          ? "Payé"
+                          : currentEntry?.paid
+                          ? "Payé"
+                          : "En attente";
                       const statutClass =
                         statut === "Sans plan"
                           ? "bg-slate-100 text-slate-600 border-slate-200"
                           : statut === "En retard"
                           ? "bg-rose-100 text-rose-700 border-rose-200"
-                          : statut === "Soldé"
+                          : statut === "Payé"
                           ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                          : "bg-blue-50 text-blue-700 border-blue-200";
+                          : "bg-amber-100 text-amber-800 border-amber-200";
+                      const rowClass =
+                        statut === "En retard"
+                          ? "bg-rose-50 hover:bg-rose-100/70"
+                          : statut === "Payé"
+                          ? "bg-emerald-50 hover:bg-emerald-100/70"
+                          : statut === "En attente"
+                          ? "bg-amber-50/60 hover:bg-amber-100/60"
+                          : "hover:bg-slate-50";
                       return (
                         <tr
                           key={row.member.id}
-                          className="border-b last:border-0 hover:bg-slate-50"
+                          className={`border-b last:border-0 ${rowClass}`}
                         >
                           <td className="py-3 font-medium uppercase">
                             {row.member.lastName}
@@ -585,6 +599,11 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                           </td>
                           <td className="py-3">
                             <Badge className={statutClass}>{statut}</Badge>
+                            {statut === "En retard" && (
+                              <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                                À relancer
+                              </p>
+                            )}
                           </td>
                           <td className="py-3">
                             {row.overdue.length > 0 ? (

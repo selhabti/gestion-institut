@@ -30,6 +30,9 @@ export const PaymentsAdminTab = ({
   const [selected, setSelected] = useState<Member | null>(null);
 
   const today = new Date(new Date().toISOString().split("T")[0]);
+  const todayMonth = `${today.getFullYear()}-${String(
+    today.getMonth() + 1
+  ).padStart(2, "0")}`;
 
   const rows = useMemo(() => {
     return members
@@ -47,13 +50,23 @@ export const PaymentsAdminTab = ({
         const overdue = plan.some(
           (e) => !e.paid && e.due_date && new Date(e.due_date) < today
         );
-        return { member: m, total, paid, overdue, hasPlan: plan.length > 0 };
+        const currentEntry = plan.find(
+          (e) => e.due_date?.slice(0, 7) === todayMonth
+        );
+        return {
+          member: m,
+          total,
+          paid,
+          overdue,
+          hasPlan: plan.length > 0,
+          paidCurrent: currentEntry?.paid ?? false,
+        };
       })
       .sort((a, b) => {
         if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
         return a.member.lastName.localeCompare(b.member.lastName);
       });
-  }, [members, search]);
+  }, [members, search, todayMonth, today]);
 
   const relances = rows.filter(
     (r) => r.hasPlan && r.paid < r.total
@@ -112,10 +125,27 @@ export const PaymentsAdminTab = ({
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ member, paid, total, overdue, hasPlan }) => (
+                {rows.map(
+                  ({
+                    member,
+                    paid,
+                    total,
+                    overdue,
+                    hasPlan,
+                    paidCurrent,
+                  }) => {
+                    const rowTone = overdue
+                      ? "bg-rose-50 hover:bg-rose-100/70"
+                      : paidCurrent ||
+                        (hasPlan && total > 0 && paid >= total)
+                      ? "bg-emerald-50 hover:bg-emerald-100/70"
+                      : hasPlan
+                      ? "bg-amber-50/60 hover:bg-amber-100/60"
+                      : "hover:bg-slate-50";
+                    return (
                   <tr
                     key={member.id}
-                    className="border-b last:border-0 hover:bg-slate-50"
+                    className={`border-b last:border-0 ${rowTone}`}
                   >
                     <td className="py-3 pr-4">
                       <span className="font-medium">
@@ -136,8 +166,12 @@ export const PaymentsAdminTab = ({
                         </Badge>
                       ) : hasPlan && total > 0 && paid >= total ? (
                         <Badge className="bg-emerald-500 text-white">Payé</Badge>
+                      ) : paidCurrent ? (
+                        <Badge className="bg-emerald-500 text-white">Payé</Badge>
                       ) : hasPlan ? (
-                        <Badge variant="outline">En cours</Badge>
+                        <Badge className="bg-amber-100 text-amber-800 border-amber-200">
+                          En attente
+                        </Badge>
                       ) : (
                         <Badge variant="outline">Sans plan</Badge>
                       )}
@@ -153,7 +187,9 @@ export const PaymentsAdminTab = ({
                       </Button>
                     </td>
                   </tr>
-                ))}
+                    );
+                  }
+                )}
                 {rows.length === 0 && (
                   <tr>
                     <td
