@@ -34,13 +34,12 @@ import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import type { Event, EventType, EventFormData } from "@/types/event";
-import { SESSION_TYPES } from "@/pages/DashboardPage/utils/constants";
 import { useEvents } from "@/hooks/useEvents";
 import { FinanceTab } from "./FinanceTab";
 import { CashRegisterTab } from "./CashRegisterTab";
 import { RegistrationForm } from "@/components/members";
 import { useStaff, type AppRole } from "@/hooks/useStaff";
-import { getCurrentInstitutId } from "@/lib/institutes";
+import { getCurrentInstitutId, getInstitutGroups } from "@/lib/institutes";
 import { PaymentsAdminTab } from "./PaymentsAdminTab";
 import { MonthlyPaymentsTab } from "./MonthlyPaymentsTab";
 import type { Member, GroupType } from "@/types/member";
@@ -69,6 +68,7 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
   const [adminSubTab, setAdminSubTab] = useState<"events" | "finance" | "cash" | "registration" | "staff" | "paiements">("events");
   const { staff, loading: staffLoading, isSuperAdmin, updateRole, updatePermissions, removeStaff } = useStaff();
   const isAttanzil = getCurrentInstitutId() === "attanzil";
+  const institutGroups = getInstitutGroups();
 
   useEffect(() => {
     if ((adminSubTab === "events" || adminSubTab === "cash") && archivedMembers === undefined && onLoadArchived) {
@@ -99,7 +99,9 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
         event_type: editingEvent.event_type,
         start_date: editingEvent.start_date,
         end_date: editingEvent.end_date,
-        groups: editingEvent.groups || [],
+        groups: (editingEvent.groups || []).filter((group) =>
+          institutGroups.some((allowed) => allowed === group)
+        ),
         exclude_from_stats: editingEvent.exclude_from_stats,
         requires_attendance: editingEvent.requires_attendance,
       });
@@ -189,7 +191,9 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
           event_type: event.event_type,
           start_date: shift(event.start_date),
           end_date: shift(event.end_date),
-          groups: event.groups || [],
+          groups: (event.groups || []).filter((group) =>
+          institutGroups.some((allowed) => allowed === group)
+        ),
           exclude_from_stats: event.exclude_from_stats,
           requires_attendance: event.requires_attendance,
         },
@@ -679,7 +683,7 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
               <div className="space-y-2">
                 <Label>Groupes concernés (laisser vide pour tous)</Label>
                 <div className="flex flex-wrap gap-2">
-  {SESSION_TYPES.map((group) => (
+                  {institutGroups.map((group) => (
     <Button
       key={group}
       type="button"

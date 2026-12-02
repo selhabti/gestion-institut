@@ -525,17 +525,14 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[980px] text-sm">
                   <thead>
-                    <tr className="border-b text-left text-slate-500">
-                      <th className="pb-3 font-medium">Nom</th>
-                      <th className="pb-3 font-medium">Prénom</th>
-                      <th className="pb-3 font-medium">Groupe</th>
-                      <th className="pb-3 font-medium">Plan</th>
-                      <th className="pb-3 font-medium">Statut</th>
-                      <th className="pb-3 font-medium">Échéances en retard</th>
-                      <th className="pb-3 font-medium">Échéance</th>
-                      <th className="pb-3 font-medium">Encaissé le</th>
+                    <tr className="border-b text-left text-xs uppercase tracking-wide text-slate-500">
+                      <th className="pb-3 pr-4 font-medium">Élève</th>
+                      <th className="pb-3 pr-4 font-medium">Plan</th>
+                      <th className="pb-3 pr-4 font-medium">Statut</th>
+                      <th className="pb-3 pr-4 font-medium">Échéance</th>
+                      <th className="pb-3 pr-4 font-medium">Encaissé le</th>
                       <th className="pb-3 pr-4 font-medium">Reste</th>
                       <th className="pb-3 pl-4 font-medium">Action</th>
                     </tr>
@@ -596,18 +593,20 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                       return (
                         <tr
                           key={row.member.id}
-                          className={`border-b last:border-0 ${rowClass}`}
+                          className={`align-top border-b last:border-0 ${rowClass}`}
                         >
-                          <td className="py-3 font-medium uppercase">
-                            {row.member.lastName}
+                          <td className="py-4 pr-4">
+                            <p className="font-semibold uppercase text-slate-900">
+                              {row.member.lastName}
+                            </p>
+                            <p className="text-sm text-slate-600">
+                              {row.member.firstName}
+                            </p>
+                            <Badge variant="outline" className="mt-1">
+                              {row.member.group}
+                            </Badge>
                           </td>
-                          <td className="py-3 uppercase">
-                            {row.member.firstName}
-                          </td>
-                          <td className="py-3">
-                            <Badge variant="outline">{row.member.group}</Badge>
-                          </td>
-                          <td className="py-3">
+                          <td className="py-4 pr-4">
                             {row.plan.length === 0 ? (
                               <span className="text-slate-400">—</span>
                             ) : (
@@ -622,35 +621,30 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                               </>
                             )}
                           </td>
-                          <td className="py-3">
+                          <td className="py-4 pr-4">
                             <Badge className={statutClass}>{statut}</Badge>
                             {statut === "En retard" && (
                               <p className="mt-1 text-[11px] font-semibold text-rose-600">
                                 À relancer
                               </p>
                             )}
-                          </td>
-                          <td className="py-3">
-                            {row.overdue.length > 0 ? (
+                            {row.overdue.length > 0 && (
                               <>
-                                <p className="font-semibold text-rose-700">
+                                <p className="mt-1 text-[11px] font-semibold text-rose-700">
                                   {row.overdue.length} éch. ·{" "}
                                   {row.overdueAmount}€
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-[11px] text-rose-600">
                                   n°
                                   {row.overdue
                                     .map((entry) => entry.number)
                                     .join(", ")}{" "}
-                                  — {formatDue(row.oldestDue)} · {row.daysLate}{" "}
-                                  j
+                                  — {formatDue(row.oldestDue)} · {row.daysLate} j
                                 </p>
                               </>
-                            ) : (
-                              <span className="text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3">
+                          <td className="py-4 pr-4">
                             {monthEntry ? (
                               <>
                                 <p className="font-semibold">
@@ -666,10 +660,10 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                               <span className="text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3">
+                          <td className="py-4 pr-4">
                             {paidEntry ? (
                               <>
-                                <p className="font-medium">
+                                <p className="text-sm font-medium">
                                   {formatPaidAt(paidEntry.paid_at)}
                                 </p>
                                 <p className="text-xs text-slate-500">
@@ -683,13 +677,13 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                               <span className="text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-3 pr-4 font-semibold">
+                          <td className="py-4 pr-4 font-semibold">
                             {row.plan.length === 0
                               ? "—"
                               : `${row.remaining}€`}
                           </td>
-                          <td className="py-3 pl-4">
-                            <div className="flex items-center gap-1">
+                          <td className="py-4 pl-4">
+                            <div className="flex flex-wrap items-center gap-1">
                               <Button
                                 size="sm"
                                 variant="outline"
