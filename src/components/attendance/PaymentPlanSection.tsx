@@ -37,7 +37,7 @@ export function PaymentPlanSection({
       Array.from({ length: count }, (_, index) => ({
         amount: per,
         dueDate: formatDateForInput(
-          new Date(first.getFullYear(), first.getMonth() + index + 1, 0)
+          new Date(first.getFullYear(), first.getMonth() + index + 1, 1)
         ),
       }))
     );
@@ -149,14 +149,14 @@ export function PaymentPlanSection({
           <div className="space-y-2">
             {plan.entries.map((e) => {
               const overdue =
-                !e.paid &&
+                !e.estPayee &&
                 e.due_date != null &&
                 new Date(e.due_date) < today;
               return (
                 <div
                   key={e.id}
                   className={`flex items-center justify-between gap-3 p-3 rounded-xl border ${
-                    e.paid
+                    e.estPayee
                       ? "bg-emerald-50 border-emerald-200"
                       : overdue
                       ? "bg-red-50 border-red-200"
@@ -179,7 +179,7 @@ export function PaymentPlanSection({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {e.paid ? (
+                    {e.estPayee ? (
                       <Badge className="bg-emerald-500 text-white">Payé</Badge>
                     ) : overdue ? (
                       <Badge className="bg-red-500 text-white">
@@ -191,10 +191,10 @@ export function PaymentPlanSection({
                     )}
                     <Button
                       size="sm"
-                      variant={e.paid ? "outline" : "default"}
-                      onClick={() => plan.markPaid(e, !e.paid)}
+                      variant={e.estPayee ? "outline" : "default"}
+                      onClick={() => plan.markPaid(e, !e.estPayee)}
                     >
-                      {e.paid ? "Annuler" : "Marquer payé"}
+                      {e.estPayee ? "Annuler" : "Marquer payé"}
                     </Button>
                   </div>
                 </div>

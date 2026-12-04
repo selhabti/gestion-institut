@@ -12,6 +12,12 @@ import {
   addForCatchup,
   getTransferOpportunities 
 } from "@/services/attendanceSyncService";
+import {
+  annuler,
+  chargerDonneesPaiements,
+  encaisser,
+} from "@/features/paiements/donnees-app";
+import { repartirPaiement } from "@/features/paiements/regles";
 
 // Cache cloisonné par institut (sinon les élèves d'un institut s'affichent dans l'autre)
 const membersCacheKey = () =>
@@ -841,6 +847,40 @@ export const useDashboardData = (user: any, shareMode: boolean) => {
         return;
       }
 
+      if (getCurrentInstitutId() === "attanzil") {
+        try {
+          const donnees = await chargerDonneesPaiements(memberId);
+          const echeances = donnees.echeances.filter(
+            (e) => e.memberId === memberId
+          );
+          const paiements = donnees.paiements.filter(
+            (p) => p.memberId === memberId
+          );
+          const lignes = repartirPaiement(
+            amount,
+            echeances,
+            paiements,
+            formatDateForInput(new Date())
+          );
+          await encaisser(
+            lignes.map((ligne) => ({
+              id: crypto.randomUUID(),
+              memberId,
+              montant: ligne.montant,
+              echeanceId: ligne.echeanceId,
+              mois: null,
+              mode: mode ?? null,
+            }))
+          );
+          await loadMembers(true);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Paiement impossible.";
+          toast.error(message);
+        }
+        return;
+      }
+
       const now = new Date();
       const currentMonth = formatDateForInput(now).slice(0, 7);
       const member = members.find((m) => m.id === memberId);
@@ -902,6 +942,37 @@ export const useDashboardData = (user: any, shareMode: boolean) => {
     async (memberId: string) => {
       if (shareMode) {
         console.log("🚫 Annulation bloquée - Mode partage actif");
+        return;
+      }
+
+      if (getCurrentInstitutId() === "attanzil") {
+        try {
+          const donnees = await chargerDonneesPaiements(memberId);
+          const currentMonth = formatDateForInput(new Date()).slice(0, 7);
+          const paiement = donnees.paiements.find(
+            (p) =>
+              p.statut === "valide" &&
+              (p.mois === currentMonth ||
+                (p.payeLe &&
+                  formatDateForInput(new Date(p.payeLe)).slice(0, 7) ===
+                    currentMonth))
+          );
+          if (!paiement) {
+            toast.error("Aucun paiement valide à annuler ce mois");
+            return;
+          }
+          const motif = window.prompt("Motif d'annulation (obligatoire) :");
+          if (!motif?.trim()) {
+            toast.error("Le motif d'annulation est obligatoire");
+            return;
+          }
+          await annuler(paiement, motif);
+          await loadMembers(true);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Annulation impossible.";
+          toast.error(message);
+        }
         return;
       }
 

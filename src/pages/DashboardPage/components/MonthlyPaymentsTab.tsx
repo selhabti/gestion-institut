@@ -20,6 +20,12 @@ import { capitalize } from "@/lib/utils";
 import { getGroupFee } from "@/lib/fees";
 import { formatDateForInput } from "@/utils/dateUtils";
 import { usePaymentExclusions } from "@/hooks/usePaymentExclusions";
+import { getCurrentInstitutId } from "@/lib/institutes";
+import {
+  annuler,
+  chargerPaiements,
+  encaisser,
+} from "@/features/paiements/donnees-app";
 
 const MONTHS_FR = [
   "Janvier",
@@ -59,6 +65,7 @@ export function MonthlyPaymentsTab({
   // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payé)
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
   const { excluded, exclude, include } = usePaymentExclusions(month);
+  const isAttanzil = getCurrentInstitutId() === "attanzil";
 
   const shiftMonth = (delta: number) => {
     const [year, monthNumber] = month.split("-").map(Number);
@@ -101,6 +108,29 @@ export function MonthlyPaymentsTab({
   const markPaid = async (row: (typeof rows)[number]) => {
     setBusyId(row.member.id);
     try {
+      if (isAttanzil) {
+        const id = crypto.randomUUID();
+        await encaisser([
+          {
+            id,
+            memberId: row.member.id,
+            montant: row.fee,
+            echeanceId: null,
+            mois: month,
+            mode: "mensuel",
+          },
+        ]);
+        setOverrides((prev) => ({
+          ...prev,
+          [`${month}:${row.member.id}`]: id,
+        }));
+        toast.success(
+          `Paiement de ${row.fee}€ enregistré pour ${monthLabel(month)}`
+        );
+        onDataChanged?.();
+        return;
+      }
+
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -139,6 +169,42 @@ export function MonthlyPaymentsTab({
 
   const unmark = async (row: (typeof rows)[number]) => {
     if (!row.paymentId) return;
+
+    if (isAttanzil) {
+      setBusyId(row.member.id);
+      try {
+        const paiements = await chargerPaiements(row.member.id);
+        const paiement = paiements.find(
+          (p) =>
+            p.statut === "valide" &&
+            (p.mois === month ||
+              (p.payeLe && p.payeLe.slice(0, 7) === month))
+        );
+        if (!paiement) {
+          toast.error("Aucun paiement valide à annuler");
+          return;
+        }
+        const motif = window.prompt("Motif d'annulation (obligatoire) :");
+        if (!motif?.trim()) {
+          toast.error("Le motif d'annulation est obligatoire");
+          return;
+        }
+        await annuler(paiement, motif);
+        setOverrides((prev) => ({
+          ...prev,
+          [`${month}:${row.member.id}`]: null,
+        }));
+        toast.success("Paiement annulé");
+        onDataChanged?.();
+      } catch (error) {
+        console.error(error);
+        toast.error("Erreur lors de l'annulation");
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
+
     if (
       !confirm(
         `Annuler le paiement de ${row.member.firstName} pour ${monthLabel(
