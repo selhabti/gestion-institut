@@ -600,6 +600,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
       handleMarkPayment(memberId, amount, mode, installmentLabel)
     }
     onUnmarkPayment={(memberId) => handleUnmarkPayment(memberId)}
+    onDataChanged={() => loadMembers(true)}
     shareMode={shareMode}
     historicalEditMode={historicalEditMode}
     onHistoricalEditToggle={handleHistoricalEditToggle}

@@ -58,7 +58,9 @@ const url = (chemin: string): string =>
 const sansSecret = (valeur: string): string =>
   valeur.replace(/:\/\/([^:@/]+):[^@/]+@/, "://$1:***@");
 
-const gardeFouBaseTest = (): void => {
+type InstitutTest = "attanzil" | "zayed";
+
+const gardeFouBaseTest = (institut: InstitutTest = "attanzil"): void => {
   chargerEnvE2e();
   const branche = (process.env.E2E_DB_BRANCH ?? "").trim();
   if (!branche) {
@@ -67,13 +69,18 @@ const gardeFouBaseTest = (): void => {
     );
   }
 
+  const prefixe = institut === "attanzil" ? "ATTANZIL" : "ZAYED";
+  const endpointAttendu =
+    institut === "attanzil"
+      ? (process.env.E2E_BRANCH_ENDPOINT ?? "").trim()
+      : (process.env.E2E_ZAYED_BRANCH_ENDPOINT ?? "").trim();
+  const marqueur = endpointAttendu || branche;
+
   const sources = [
     ["E2E_DB_URL", process.env.E2E_DB_URL],
     ["DATABASE_URL", process.env.DATABASE_URL],
-    ["VITE_INSTITUT_ATTANZIL_DATA_API_URL", process.env.VITE_INSTITUT_ATTANZIL_DATA_API_URL],
-    ["VITE_INSTITUT_ATTANZIL_AUTH_URL", process.env.VITE_INSTITUT_ATTANZIL_AUTH_URL],
-    ["VITE_INSTITUT_ZAYED_DATA_API_URL", process.env.VITE_INSTITUT_ZAYED_DATA_API_URL],
-    ["VITE_INSTITUT_ZAYED_AUTH_URL", process.env.VITE_INSTITUT_ZAYED_AUTH_URL],
+    [`VITE_INSTITUT_${prefixe}_DATA_API_URL`, process.env[`VITE_INSTITUT_${prefixe}_DATA_API_URL`]],
+    [`VITE_INSTITUT_${prefixe}_AUTH_URL`, process.env[`VITE_INSTITUT_${prefixe}_AUTH_URL`]],
   ] as const;
 
   const urls = sources
@@ -82,7 +89,7 @@ const gardeFouBaseTest = (): void => {
 
   if (urls.length === 0) {
     throw new Error(
-      "Garde-fou base de TEST : aucune URL de base/API (E2E_DB_URL, DATABASE_URL ou VITE_INSTITUT_*_DATA_API_URL/AUTH_URL) n'est configurée dans .env.e2e."
+      `Garde-fou base de TEST (${institut}) : aucune URL de base/API (E2E_DB_URL, DATABASE_URL ou VITE_INSTITUT_${prefixe}_DATA_API_URL/AUTH_URL) n'est configurée dans .env.e2e.`
     );
   }
 
@@ -91,18 +98,20 @@ const gardeFouBaseTest = (): void => {
   );
   if (urlProd) {
     throw new Error(
-      `Garde-fou base de TEST : ${urlProd.nom} pointe vers un endpoint de production (${sansSecret(urlProd.valeur)}). Utilise la branche Neon e2e.`
+      `Garde-fou base de TEST (${institut}) : ${urlProd.nom} = ${sansSecret(urlProd.valeur)} pointe vers un endpoint de production (trouvé ${urlProd.valeur}); attendu une URL e2e contenant ${marqueur}. Utilise la branche Neon e2e.`
     );
   }
 
-  const endpoint = (process.env.E2E_BRANCH_ENDPOINT ?? "").trim();
-  const marqueur = endpoint || branche;
   const horsBranche = urls.filter(({ valeur }) => !valeur.includes(marqueur));
   if (horsBranche.length > 0) {
+    const details = horsBranche
+      .map(
+        ({ nom, valeur }) =>
+          `${nom} = ${sansSecret(valeur)} (endpoint trouvé : ${valeur}; attendu : ${marqueur})`
+      )
+      .join("; ");
     throw new Error(
-      `Garde-fou base de TEST : l'identifiant "${marqueur}" est absent de ${horsBranche
-        .map(({ nom }) => nom)
-        .join(", ")}. Neon n'expose pas l'ID br-... dans les URLs ep-... : ajoute E2E_BRANCH_ENDPOINT=<host ep-... de la branche e2e> dans .env.e2e (ou mets l'endpoint dans E2E_DB_BRANCH), avec les URLs Auth/Data API de cette branche.`
+      `Garde-fou base de TEST (${institut}) : l'institut testé est ${institut}, mais l'endpoint "${marqueur}" est absent de : ${details}. Renseigne VITE_INSTITUT_${prefixe}_* avec la branche e2e ${institut} et E2E_${institut === "zayed" ? "ZAYED_" : ""}BRANCH_ENDPOINT.`
     );
   }
 
@@ -264,6 +273,12 @@ export async function connexion(p: Page): Promise<void> {
   const email = (process.env.E2E_EMAIL ?? "").trim();
   const password = process.env.E2E_PASSWORD ?? "";
 
+  if (!email || !password) {
+    throw new Error(
+      "Connexion E2E impossible : E2E_EMAIL ou E2E_PASSWORD est vide dans .env.e2e."
+    );
+  }
+
   await p.goto(url(`/${INSTITUT}/auth`), { waitUntil: "domcontentloaded" });
 
   const emailInput = p.getByLabel("Email");
@@ -276,15 +291,45 @@ export async function connexion(p: Page): Promise<void> {
 
   await p.getByLabel("Email").fill(email);
   await p.getByLabel("Mot de passe").fill(password);
+
+  const reponseAuth = p
+    .waitForResponse(
+      (response) => {
+        const request = response.request();
+        return (
+          request.method() === "POST" &&
+          /\/auth\//i.test(response.url()) &&
+          /sign-in|signin|token|session/i.test(response.url())
+        );
+      },
+      { timeout: 30_000 }
+    )
+    .catch(() => null);
+
   await p.getByRole("button", { name: "Se connecter" }).click();
+  const auth = await reponseAuth;
 
   try {
     await p
       .getByRole("tab", { name: "Élèves" })
       .waitFor({ state: "visible", timeout: 30_000 });
   } catch {
+    let messageEcran = "";
+    try {
+      const body = await p.locator("body").innerText();
+      const lignes = body
+        .split(/\r?\n/)
+        .map((ligne) => ligne.trim())
+        .filter(Boolean);
+      messageEcran =
+        lignes.find((ligne) =>
+          /incorrect|erreur|invalid|connexion|mot de passe|failed/i.test(ligne)
+        ) ?? lignes.slice(0, 5).join(" | ");
+    } catch {
+      // page fermée : le message restera vide
+    }
     throw new Error(
-      "Connexion E2E impossible : vérifie E2E_EMAIL/E2E_PASSWORD et la configuration de la branche e2e."
+      `Connexion E2E impossible (institut ${INSTITUT}) : HTTP ${auth ? auth.status() : "non observé"}. Message écran : ${messageEcran || "(aucun)"}. Vérifie E2E_EMAIL/E2E_PASSWORD et les URLs de la branche e2e.`
     );
   }
 }

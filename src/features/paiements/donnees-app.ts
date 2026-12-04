@@ -4,13 +4,13 @@
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { getCurrentInstitutId } from "@/lib/institutes";
-import { formatDateForInput } from "@/utils/dateUtils";
+import { aujourdhui } from "@/utils/aujourdhui";
 import { configurerDonnees, type ClientDonnees } from "./donnees";
 
 configurerDonnees({
   client: supabase as unknown as ClientDonnees,
   estAttanzil: () => getCurrentInstitutId() === "attanzil",
-  aujourdhui: () => formatDateForInput(new Date()),
+  aujourdhui,
   notifier: (message) => toast.error(message),
 });
 

@@ -95,9 +95,61 @@ export type EcheanceInput = Pick<
   "numero" | "montant" | "dateEcheance"
 > & { id?: string };
 
+export type SchemaPaiements = "nouveau" | "ancien";
+
+let schemaPaiements: SchemaPaiements | null = null;
+let detectionSchema: Promise<SchemaPaiements> | null = null;
+
+/** Détection unique (mise en cache) de la migration V2. */
+export const detecterSchemaPaiements = async (): Promise<SchemaPaiements> => {
+  if (schemaPaiements) return schemaPaiements;
+  if (detectionSchema) return detectionSchema;
+
+  detectionSchema = (async () => {
+    const { error } = await db()
+      .from("payments")
+      .select("id,echeance_id,statut,paye_le")
+      .limit(1);
+    if (error) {
+      const texte = `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase();
+      if (
+        texte.includes("42703") ||
+        texte.includes("does not exist") ||
+        texte.includes("could not find")
+      ) {
+        schemaPaiements = "ancien";
+        return "ancien";
+      }
+      throw error;
+    }
+    schemaPaiements = "nouveau";
+    return "nouveau";
+  })();
+
+  try {
+    return await detectionSchema;
+  } finally {
+    detectionSchema = null;
+  }
+};
+
+export const reinitialiserSchemaPaiements = (): void => {
+  schemaPaiements = null;
+  detectionSchema = null;
+};
+
 const attanzilSeulement = (): void => {
   if (!opts().estAttanzil()) {
     throw new Error("Les paiements V2 sont réservés à Attanzil.");
+  }
+};
+
+const exigerSchemaNouveau = async (): Promise<void> => {
+  if ((await detecterSchemaPaiements()) !== "nouveau") {
+    const message =
+      "Nouvelle gestion des paiements indisponible : migration de la base en attente.";
+    notifier(message);
+    throw new Error(message);
   }
 };
 
@@ -277,6 +329,7 @@ export const encaisser = async (
   lignes: LigneEncaissement[]
 ): Promise<void> => {
   attanzilSeulement();
+  await exigerSchemaNouveau();
   if (lignes.length === 0) throw new Error("Aucune ligne à encaisser.");
   if (new Set(lignes.map((l) => l.id)).size !== lignes.length) {
     throw new Error("Identifiants de paiement dupliqués.");
@@ -313,6 +366,7 @@ export const annuler = async (
   motif: string
 ): Promise<Paiement> => {
   attanzilSeulement();
+  await exigerSchemaNouveau();
   if (!motif.trim()) {
     notifier("Le motif d'annulation est obligatoire");
     throw new Error("Le motif d'annulation est obligatoire.");
@@ -359,6 +413,7 @@ export const enregistrerPlan = async (
   echeances: EcheanceInput[]
 ): Promise<Echeance[]> => {
   attanzilSeulement();
+  await exigerSchemaNouveau();
   const erreurs = verifierPlan(echeances);
   if (erreurs.length > 0) {
     notifier(erreurs[0]);

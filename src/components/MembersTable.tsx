@@ -30,6 +30,7 @@ import { useState } from "react";
 import { StudentHistoryModal } from "@/components/attendance/StudentHistoryModal";
 import { MemoModal } from "@/features/memo/MemoModal";
 import { PaymentModal } from "@/components/attendance/PaymentModal";
+import { EncaissementRapideAttanzil } from "@/features/paiements/EncaissementRapideAttanzil";
 import { useStudentHistory } from "@/hooks/useStudentHistory";
 import {
   Tooltip,
@@ -66,6 +67,7 @@ interface MembersTableProps {
     installmentLabel?: string
   ) => void;
   onUnmarkPayment: (memberId: string) => void;
+  onDataChanged?: () => void;
   isAdmin?: boolean;
   canManageMembers?: boolean;
   onDeleteMember?: (memberId: string) => void;
@@ -100,6 +102,7 @@ export function MembersTable({
   onMarkPresent,
   onMarkPayment,
   onUnmarkPayment,
+  onDataChanged,
   isAdmin = false,
   canManageMembers = true,
   onDeleteMember,
@@ -757,16 +760,30 @@ export function MembersTable({
         />
       )}
 
-      <PaymentModal
-        member={paymentMember}
-        open={!!paymentMember}
-        onOpenChange={(o) => {
-          if (!o) setPaymentMember(null);
-        }}
-        onSubmit={(id, amt, mode, label) =>
-          onMarkPayment(id, amt, mode, label)
-        }
-      />
+      {paymentMember && isAttanzil ? (
+        <EncaissementRapideAttanzil
+          member={paymentMember}
+          onClose={() => setPaymentMember(null)}
+          onDone={() => {
+            setPaymentMember(null);
+            onDataChanged?.();
+          }}
+          onLegacySubmit={(id, amt, mode, label) =>
+            onMarkPayment(id, amt, mode, label)
+          }
+        />
+      ) : (
+        <PaymentModal
+          member={paymentMember}
+          open={!!paymentMember}
+          onOpenChange={(o) => {
+            if (!o) setPaymentMember(null);
+          }}
+          onSubmit={(id, amt, mode, label) =>
+            onMarkPayment(id, amt, mode, label)
+          }
+        />
+      )}
     </>
   );
 }

@@ -79,7 +79,6 @@ export default defineConfig({
       'react-dom',
       'react-router-dom',
       '@tanstack/react-query',
-      '@supabase/supabase-js',
       'date-fns',
       'zod'
     ],

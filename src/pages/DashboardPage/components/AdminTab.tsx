@@ -40,7 +40,7 @@ import { CashRegisterTab } from "./CashRegisterTab";
 import { RegistrationForm } from "@/components/members";
 import { useStaff, type AppRole } from "@/hooks/useStaff";
 import { getCurrentInstitutId, getInstitutGroups } from "@/lib/institutes";
-import { PaymentsAdminTab } from "./PaymentsAdminTab";
+import { PaiementsAttanzilGate } from "@/features/paiements/PaiementsAttanzilGate";
 import { MonthlyPaymentsTab } from "./MonthlyPaymentsTab";
 import type { Member, GroupType } from "@/types/member";
 
@@ -325,7 +325,7 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
 
       {adminSubTab === "paiements" ? (
         isAttanzil ? (
-          <PaymentsAdminTab
+          <PaiementsAttanzilGate
             members={members}
             onDataChanged={onDataChanged}
           />

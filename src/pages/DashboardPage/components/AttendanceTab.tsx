@@ -33,6 +33,7 @@ interface AttendanceTabProps {
     installmentLabel?: string
   ) => void;
   onUnmarkPayment: (memberId: string) => void;
+  onDataChanged?: () => void;
   shareMode: boolean;
   historicalEditMode: boolean;
   onHistoricalEditToggle: (enabled: boolean) => void;
@@ -97,6 +98,7 @@ export const AttendanceTab = ({
   onMarkPresent,
   onMarkPayment,
   onUnmarkPayment,
+  onDataChanged,
   shareMode,
   historicalEditMode,
   onHistoricalEditToggle,
@@ -360,6 +362,7 @@ export const AttendanceTab = ({
               onMarkPresent={onMarkPresent}
               onMarkPayment={onMarkPayment}
               onUnmarkPayment={onUnmarkPayment}
+              onDataChanged={onDataChanged}
               isAdmin={true}
               canManageMembers={true}
               shareMode={shareMode}

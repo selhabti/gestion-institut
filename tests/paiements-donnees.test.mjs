@@ -14,6 +14,8 @@ import {
   encaisser,
   annuler,
   enregistrerPlan,
+  detecterSchemaPaiements,
+  reinitialiserSchemaPaiements,
 } from "../src/features/paiements/donnees.ts";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -28,12 +30,17 @@ class FakeQuery {
     this.payload = null;
   }
 
-  select() {
+  select(columns = "") {
     this.operation = "select";
+    this.columns = columns;
     return this;
   }
 
   order() {
+    return this;
+  }
+
+  limit() {
     return this;
   }
 
@@ -82,6 +89,7 @@ class FakeQuery {
 
 class FakeClient {
   constructor(state = {}) {
+    this.schemaOld = Boolean(state.schemaOld);
     this.state = {
       payment_plan: [],
       payments: [],
@@ -126,6 +134,19 @@ class FakeClient {
       query.filters.every(([column, value]) => row[column] === value);
 
     if (query.operation === "select") {
+      if (
+        this.schemaOld &&
+        query.table === "payments" &&
+        String(query.columns ?? "").includes("echeance_id")
+      ) {
+        return {
+          data: null,
+          error: {
+            code: "42703",
+            message: "column payments.echeance_id does not exist",
+          },
+        };
+      }
       return { data: clone(rows.filter(match)), error: null };
     }
 
@@ -178,6 +199,7 @@ class FakeClient {
 }
 
 const configurer = (client, overrides = {}) => {
+  reinitialiserSchemaPaiements();
   const notifications = [];
   configurerDonnees({
     client,
@@ -347,4 +369,42 @@ test("enregistrerPlan : 5 -> 3 avec n°1 payée, 4/5 supprimées, 1 intacte", as
     client.state.payment_plan.map((row) => row.number).sort(),
     [1, 2, 3]
   );
+});
+
+test("schéma non migré : mode ancien et aucune écriture", async () => {
+  const client = new FakeClient({ schemaOld: true });
+  const notifications = configurer(client);
+
+  assert.equal(await detecterSchemaPaiements(), "ancien");
+  await assert.rejects(() =>
+    encaisser([
+      {
+        id: "p-old",
+        memberId: "m1",
+        montant: 30,
+        echeanceId: null,
+        mois: null,
+        mode: "especes",
+      },
+    ])
+  );
+  assert.equal(client.calls.insert.length, 0);
+
+  await assert.rejects(() => annuler(paiementRegle(), "Motif"));
+  assert.equal(client.calls.update.length, 0);
+
+  await assert.rejects(() =>
+    enregistrerPlan("m1", [
+      { numero: 1, montant: 30, dateEcheance: "2026-12-01" },
+    ])
+  );
+  assert.equal(client.calls.upsert.length, 0);
+  assert.ok(notifications.some((message) => /migration/i.test(message)));
+});
+
+test("schéma migré : mode nouveau", async () => {
+  const client = new FakeClient();
+  configurer(client);
+  assert.equal(await detecterSchemaPaiements(), "nouveau");
+  assert.equal(await detecterSchemaPaiements(), "nouveau");
 });
