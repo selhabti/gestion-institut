@@ -1,0 +1,1430 @@
+{
+  "source": {
+    "path": "quran-data/warsh_kfgqpc_v2-1.json",
+    "commit": "0e78f3e656a3d98bd3733be6345ace9ac82fd39d",
+    "sha256": "c6017e688cc599d88f6fdb1a19cafc9c51d024b3530955f1a878f17d26b9bcbc",
+    "bytes": 2764531
+  },
+  "source_stats": {
+    "ayahs": 6214,
+    "surahs": 114,
+    "pages": 604,
+    "min_page": 1,
+    "max_page": 604,
+    "first": "1:1",
+    "last": "114:6"
+  },
+  "validation": {
+    "comparaisons": [
+      {
+        "type": "surah",
+        "surah": 1,
+        "statut": "ok",
+        "source": {
+          "ayahs": 7,
+          "first": "1:1",
+          "last": "1:7",
+          "pages": [
+            1,
+            1
+          ]
+        },
+        "validation": {
+          "ayahs": 7,
+          "first": "1:1",
+          "last": "1:7",
+          "pages": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "type": "surah",
+        "surah": 2,
+        "statut": "ok",
+        "source": {
+          "ayahs": 285,
+          "first": "2:1",
+          "last": "2:285",
+          "pages": [
+            2,
+            49
+          ]
+        },
+        "validation": {
+          "ayahs": 285,
+          "first": "2:1",
+          "last": "2:285",
+          "pages": [
+            2,
+            49
+          ]
+        }
+      },
+      {
+        "type": "surah",
+        "surah": 9,
+        "statut": "ok",
+        "source": {
+          "ayahs": 130,
+          "first": "9:1",
+          "last": "9:130",
+          "pages": [
+            187,
+            207
+          ]
+        },
+        "validation": {
+          "ayahs": 130,
+          "first": "9:1",
+          "last": "9:130",
+          "pages": [
+            187,
+            207
+          ]
+        }
+      },
+      {
+        "type": "surah",
+        "surah": 27,
+        "statut": "ok",
+        "source": {
+          "ayahs": 95,
+          "first": "27:1",
+          "last": "27:95",
+          "pages": [
+            377,
+            385
+          ]
+        },
+        "validation": {
+          "ayahs": 95,
+          "first": "27:1",
+          "last": "27:95",
+          "pages": [
+            377,
+            385
+          ]
+        }
+      },
+      {
+        "type": "surah",
+        "surah": 114,
+        "statut": "ok",
+        "source": {
+          "ayahs": 6,
+          "first": "114:1",
+          "last": "114:6",
+          "pages": [
+            604,
+            604
+          ]
+        },
+        "validation": {
+          "ayahs": 6,
+          "first": "114:1",
+          "last": "114:6",
+          "pages": [
+            604,
+            604
+          ]
+        }
+      },
+      {
+        "type": "page",
+        "page": 1,
+        "statut": "ok",
+        "source": {
+          "start": "1:1",
+          "end": "1:7",
+          "ayahs": 7
+        },
+        "validation": {
+          "start": "1:1",
+          "end": "1:7",
+          "ayahs": 7
+        }
+      },
+      {
+        "type": "page",
+        "page": 2,
+        "statut": "ok",
+        "source": {
+          "start": "2:1",
+          "end": "2:4",
+          "ayahs": 4
+        },
+        "validation": {
+          "start": "2:1",
+          "end": "2:4",
+          "ayahs": 4
+        }
+      },
+      {
+        "type": "page",
+        "page": 11,
+        "statut": "ok",
+        "source": {
+          "start": "2:69",
+          "end": "2:75",
+          "ayahs": 7
+        },
+        "validation": {
+          "start": "2:69",
+          "end": "2:75",
+          "ayahs": 7
+        }
+      },
+      {
+        "type": "page",
+        "page": 42,
+        "statut": "ok",
+        "source": {
+          "start": "2:251",
+          "end": "2:255",
+          "ayahs": 5
+        },
+        "validation": {
+          "start": "2:251",
+          "end": "2:255",
+          "ayahs": 5
+        }
+      },
+      {
+        "type": "page",
+        "page": 604,
+        "statut": "ok",
+        "source": {
+          "start": "112:1",
+          "end": "114:6",
+          "ayahs": 15
+        },
+        "validation": {
+          "start": "112:1",
+          "end": "114:6",
+          "ayahs": 15
+        }
+      },
+      {
+        "type": "crossPage",
+        "id": 536,
+        "statut": "ok",
+        "source": {
+          "key": "4:44",
+          "page": 85
+        },
+        "validation": {
+          "key": "4:44",
+          "page": "85-86"
+        }
+      },
+      {
+        "type": "crossPage",
+        "id": 2434,
+        "statut": "ok",
+        "source": {
+          "key": "20:86",
+          "page": 317
+        },
+        "validation": {
+          "key": "20:86",
+          "page": "317-318"
+        }
+      },
+      {
+        "type": "crossPage",
+        "id": 2824,
+        "statut": "ok",
+        "source": {
+          "key": "24:36",
+          "page": 354
+        },
+        "validation": {
+          "key": "24:36",
+          "page": "354-355"
+        }
+      },
+      {
+        "type": "crossPage",
+        "id": 2830,
+        "statut": "ok",
+        "source": {
+          "key": "24:42",
+          "page": 355
+        },
+        "validation": {
+          "key": "24:42",
+          "page": "355-356"
+        }
+      }
+    ],
+    "eighths": [
+      {
+        "hizb": 1,
+        "eighth": 0,
+        "key": "1:1",
+        "page": 1,
+        "statut": "ok",
+        "base": "1:1 p.1"
+      },
+      {
+        "hizb": 1,
+        "eighth": 1,
+        "key": "2:16",
+        "page": 4,
+        "statut": "ok",
+        "base": "2:16 p.4"
+      },
+      {
+        "hizb": 1,
+        "eighth": 2,
+        "key": "2:25",
+        "page": 5,
+        "statut": "ok",
+        "base": "2:25 p.5"
+      },
+      {
+        "hizb": 1,
+        "eighth": 3,
+        "key": "2:33",
+        "page": 6,
+        "statut": "ok",
+        "base": "2:33 p.6"
+      },
+      {
+        "hizb": 1,
+        "eighth": 4,
+        "key": "2:41",
+        "page": 7,
+        "statut": "ok",
+        "base": "2:41 p.7"
+      },
+      {
+        "hizb": 1,
+        "eighth": 5,
+        "key": "2:53",
+        "page": 8,
+        "statut": "ok",
+        "base": "2:53 p.8"
+      },
+      {
+        "hizb": 1,
+        "eighth": 6,
+        "key": "2:59",
+        "page": 9,
+        "statut": "ok",
+        "base": "2:59 p.9"
+      },
+      {
+        "hizb": 1,
+        "eighth": 7,
+        "key": "2:66",
+        "page": 10,
+        "statut": "ok",
+        "base": "2:66 p.10"
+      },
+      {
+        "hizb": 2,
+        "eighth": 0,
+        "key": "2:75",
+        "page": 11,
+        "statut": "ok",
+        "base": "2:75 p.11"
+      },
+      {
+        "hizb": 2,
+        "eighth": 1,
+        "key": "2:84",
+        "page": 13,
+        "statut": "ok",
+        "base": "2:84 p.13"
+      },
+      {
+        "hizb": 2,
+        "eighth": 2,
+        "key": "2:91",
+        "page": 14,
+        "statut": "ok",
+        "base": "2:91 p.14"
+      },
+      {
+        "hizb": 2,
+        "eighth": 3,
+        "key": "2:100",
+        "page": 15,
+        "statut": "ok",
+        "base": "2:100 p.15"
+      },
+      {
+        "hizb": 2,
+        "eighth": 4,
+        "key": "2:105",
+        "page": 17,
+        "statut": "ok",
+        "base": "2:105 p.17"
+      },
+      {
+        "hizb": 2,
+        "eighth": 5,
+        "key": "2:113",
+        "page": 18,
+        "statut": "ok",
+        "base": "2:113 p.18"
+      },
+      {
+        "hizb": 2,
+        "eighth": 6,
+        "key": "2:123",
+        "page": 19,
+        "statut": "ok",
+        "base": "2:123 p.19"
+      },
+      {
+        "hizb": 2,
+        "eighth": 7,
+        "key": "2:132",
+        "page": 20,
+        "statut": "ok",
+        "base": "2:132 p.20"
+      },
+      {
+        "hizb": 3,
+        "eighth": 0,
+        "key": "2:141",
+        "page": 22,
+        "statut": "ok",
+        "base": "2:141 p.22"
+      },
+      {
+        "hizb": 3,
+        "eighth": 1,
+        "key": "2:147",
+        "page": 23,
+        "statut": "ok",
+        "base": "2:147 p.23"
+      },
+      {
+        "hizb": 3,
+        "eighth": 2,
+        "key": "2:157",
+        "page": 24,
+        "statut": "ok",
+        "base": "2:157 p.24"
+      },
+      {
+        "hizb": 3,
+        "eighth": 3,
+        "key": "2:165",
+        "page": 25,
+        "statut": "ok",
+        "base": "2:165 p.25"
+      },
+      {
+        "hizb": 3,
+        "eighth": 4,
+        "key": "2:176",
+        "page": 27,
+        "statut": "ok",
+        "base": "2:176 p.27"
+      },
+      {
+        "hizb": 3,
+        "eighth": 5,
+        "key": "2:184",
+        "page": 28,
+        "statut": "ok",
+        "base": "2:184 p.28"
+      },
+      {
+        "hizb": 3,
+        "eighth": 6,
+        "key": "2:188",
+        "page": 29,
+        "statut": "ok",
+        "base": "2:188 p.29"
+      },
+      {
+        "hizb": 3,
+        "eighth": 7,
+        "key": "2:195",
+        "page": 30,
+        "statut": "ok",
+        "base": "2:195 p.30"
+      },
+      {
+        "hizb": 27,
+        "eighth": 0,
+        "key": "15:1",
+        "page": 262,
+        "statut": "ok",
+        "base": "15:1 p.262"
+      },
+      {
+        "hizb": 27,
+        "eighth": 1,
+        "key": "15:22",
+        "page": 263,
+        "statut": "ok",
+        "base": "15:22 p.263"
+      },
+      {
+        "hizb": 27,
+        "eighth": 2,
+        "key": "15:49",
+        "page": 264,
+        "statut": "ok",
+        "base": "15:49 p.264"
+      },
+      {
+        "hizb": 27,
+        "eighth": 3,
+        "key": "15:78",
+        "page": 266,
+        "statut": "ok",
+        "base": "15:78 p.266"
+      },
+      {
+        "hizb": 27,
+        "eighth": 4,
+        "key": "16:1",
+        "page": 267,
+        "statut": "ecart",
+        "base": "16:15 p.269"
+      },
+      {
+        "hizb": 27,
+        "eighth": 5,
+        "key": "16:15",
+        "page": 269,
+        "statut": "ecart",
+        "base": "16:30 p.270"
+      },
+      {
+        "hizb": 27,
+        "eighth": 6,
+        "key": "16:30",
+        "page": 270,
+        "statut": "ecart",
+        "base": "16:38 p.271"
+      },
+      {
+        "hizb": 27,
+        "eighth": 7,
+        "key": "16:38",
+        "page": 271,
+        "statut": "ecart",
+        "base": "16:45 p.272"
+      },
+      {
+        "hizb": 52,
+        "eighth": 0,
+        "key": "48:18",
+        "page": 513,
+        "statut": "ok",
+        "base": "48:18 p.513"
+      },
+      {
+        "hizb": 52,
+        "eighth": 1,
+        "key": "48:26",
+        "page": 514,
+        "statut": "ok",
+        "base": "48:26 p.514"
+      },
+      {
+        "hizb": 52,
+        "eighth": 2,
+        "key": "49:9",
+        "page": 516,
+        "statut": "ok",
+        "base": "49:9 p.516"
+      },
+      {
+        "hizb": 52,
+        "eighth": 3,
+        "key": "49:14",
+        "page": 517,
+        "statut": "ok",
+        "base": "49:14 p.517"
+      },
+      {
+        "hizb": 52,
+        "eighth": 4,
+        "key": "50:1",
+        "page": 518,
+        "statut": "ecart",
+        "base": "50:9 p.518"
+      },
+      {
+        "hizb": 52,
+        "eighth": 5,
+        "key": "50:9",
+        "page": 518,
+        "statut": "ecart",
+        "base": "50:27 p.519"
+      },
+      {
+        "hizb": 52,
+        "eighth": 6,
+        "key": "50:27",
+        "page": 519,
+        "statut": "ecart",
+        "base": "50:43 p.520"
+      },
+      {
+        "hizb": 52,
+        "eighth": 7,
+        "key": "51:1",
+        "page": 520,
+        "statut": "ecart",
+        "base": "51:15 p.521"
+      },
+      {
+        "hizb": 55,
+        "eighth": 0,
+        "key": "58:1",
+        "page": 542,
+        "statut": "ok",
+        "base": "58:1 p.542"
+      },
+      {
+        "hizb": 55,
+        "eighth": 1,
+        "key": "58:8",
+        "page": 543,
+        "statut": "ok",
+        "base": "58:8 p.543"
+      },
+      {
+        "hizb": 55,
+        "eighth": 2,
+        "key": "58:14",
+        "page": 544,
+        "statut": "ok",
+        "base": "58:14 p.544"
+      },
+      {
+        "hizb": 55,
+        "eighth": 3,
+        "key": "59:2",
+        "page": 545,
+        "statut": "ok",
+        "base": "59:2 p.545"
+      },
+      {
+        "hizb": 55,
+        "eighth": 4,
+        "key": "59:11",
+        "page": 547,
+        "statut": "ok",
+        "base": "59:11 p.547"
+      },
+      {
+        "hizb": 55,
+        "eighth": 5,
+        "key": "60:1",
+        "page": 549,
+        "statut": "ecart",
+        "base": "60:7 p.550"
+      },
+      {
+        "hizb": 55,
+        "eighth": 6,
+        "key": "60:7",
+        "page": 550,
+        "statut": "ecart",
+        "base": "61:1 p.551"
+      },
+      {
+        "hizb": 55,
+        "eighth": 7,
+        "key": "61:1",
+        "page": 551,
+        "statut": "ecart",
+        "base": "61:8 p.552"
+      },
+      {
+        "hizb": 59,
+        "eighth": 0,
+        "key": "78:1",
+        "page": 582,
+        "statut": "ok",
+        "base": "78:1 p.582"
+      },
+      {
+        "hizb": 59,
+        "eighth": 1,
+        "key": "79:41",
+        "page": 584,
+        "statut": "ok",
+        "base": "79:41 p.584"
+      },
+      {
+        "hizb": 59,
+        "eighth": 2,
+        "key": "81:1",
+        "page": 586,
+        "statut": "ecart",
+        "base": "83:14 p.588"
+      },
+      {
+        "hizb": 59,
+        "eighth": 3,
+        "key": "82:1",
+        "page": 587,
+        "statut": "ecart",
+        "base": "84:16 p.589"
+      },
+      {
+        "hizb": 59,
+        "eighth": 4,
+        "key": "83:14",
+        "page": 588,
+        "statut": "ecart",
+        "base": "85:12 p.590"
+      },
+      {
+        "hizb": 59,
+        "eighth": 5,
+        "key": "84:1",
+        "page": 589,
+        "statut": "ecart",
+        "base": "85:19 p.590"
+      },
+      {
+        "hizb": 59,
+        "eighth": 6,
+        "key": "84:16",
+        "page": 589,
+        "statut": "ecart",
+        "base": "86:4 p.591"
+      },
+      {
+        "hizb": 59,
+        "eighth": 7,
+        "key": "85:12",
+        "page": 590,
+        "statut": "ecart",
+        "base": "86:11 p.591"
+      },
+      {
+        "hizb": 60,
+        "eighth": 0,
+        "key": "87:1",
+        "page": 591,
+        "statut": "ok",
+        "base": "87:1 p.591"
+      },
+      {
+        "hizb": 60,
+        "eighth": 1,
+        "key": "88:17",
+        "page": 592,
+        "statut": "ok",
+        "base": "88:17 p.592"
+      },
+      {
+        "hizb": 60,
+        "eighth": 2,
+        "key": "91:1",
+        "page": 595,
+        "statut": "ecart",
+        "base": "100:9 p.600"
+      },
+      {
+        "hizb": 60,
+        "eighth": 3,
+        "key": "92:1",
+        "page": 595,
+        "statut": "ecart",
+        "base": "102:2 p.600"
+      },
+      {
+        "hizb": 60,
+        "eighth": 4,
+        "key": "93:1",
+        "page": 596,
+        "statut": "ecart",
+        "base": "104:4 p.601"
+      },
+      {
+        "hizb": 60,
+        "eighth": 5,
+        "key": "94:1",
+        "page": 596,
+        "statut": "ecart",
+        "base": "106:4 p.602"
+      },
+      {
+        "hizb": 60,
+        "eighth": 6,
+        "key": "100:1",
+        "page": 599,
+        "statut": "ecart",
+        "base": "109:3 p.603"
+      },
+      {
+        "hizb": 60,
+        "eighth": 7,
+        "key": "100:9",
+        "page": 600,
+        "statut": "ecart",
+        "base": "112:3 p.604"
+      }
+    ],
+    "couverture": {
+      "surahSamples": 5,
+      "pageSamples": 5,
+      "crossPage": 4,
+      "hizbSamples": 8,
+      "comparaison_par_sourate_complete": false,
+      "note": "warsh-validation.json ne contient que des échantillons de sourates/pages ; les totaux et tous les échantillons disponibles sont comparés."
+    }
+  },
+  "eighths": {
+    "total": 480,
+    "ecarts_source": [],
+    "ecarts_validation": [
+      {
+        "hizb": 27,
+        "eighth": 4,
+        "key": "16:1",
+        "page": 267,
+        "statut": "ecart",
+        "base": "16:15 p.269"
+      },
+      {
+        "hizb": 27,
+        "eighth": 5,
+        "key": "16:15",
+        "page": 269,
+        "statut": "ecart",
+        "base": "16:30 p.270"
+      },
+      {
+        "hizb": 27,
+        "eighth": 6,
+        "key": "16:30",
+        "page": 270,
+        "statut": "ecart",
+        "base": "16:38 p.271"
+      },
+      {
+        "hizb": 27,
+        "eighth": 7,
+        "key": "16:38",
+        "page": 271,
+        "statut": "ecart",
+        "base": "16:45 p.272"
+      },
+      {
+        "hizb": 52,
+        "eighth": 4,
+        "key": "50:1",
+        "page": 518,
+        "statut": "ecart",
+        "base": "50:9 p.518"
+      },
+      {
+        "hizb": 52,
+        "eighth": 5,
+        "key": "50:9",
+        "page": 518,
+        "statut": "ecart",
+        "base": "50:27 p.519"
+      },
+      {
+        "hizb": 52,
+        "eighth": 6,
+        "key": "50:27",
+        "page": 519,
+        "statut": "ecart",
+        "base": "50:43 p.520"
+      },
+      {
+        "hizb": 52,
+        "eighth": 7,
+        "key": "51:1",
+        "page": 520,
+        "statut": "ecart",
+        "base": "51:15 p.521"
+      },
+      {
+        "hizb": 55,
+        "eighth": 5,
+        "key": "60:1",
+        "page": 549,
+        "statut": "ecart",
+        "base": "60:7 p.550"
+      },
+      {
+        "hizb": 55,
+        "eighth": 6,
+        "key": "60:7",
+        "page": 550,
+        "statut": "ecart",
+        "base": "61:1 p.551"
+      },
+      {
+        "hizb": 55,
+        "eighth": 7,
+        "key": "61:1",
+        "page": 551,
+        "statut": "ecart",
+        "base": "61:8 p.552"
+      },
+      {
+        "hizb": 59,
+        "eighth": 2,
+        "key": "81:1",
+        "page": 586,
+        "statut": "ecart",
+        "base": "83:14 p.588"
+      },
+      {
+        "hizb": 59,
+        "eighth": 3,
+        "key": "82:1",
+        "page": 587,
+        "statut": "ecart",
+        "base": "84:16 p.589"
+      },
+      {
+        "hizb": 59,
+        "eighth": 4,
+        "key": "83:14",
+        "page": 588,
+        "statut": "ecart",
+        "base": "85:12 p.590"
+      },
+      {
+        "hizb": 59,
+        "eighth": 5,
+        "key": "84:1",
+        "page": 589,
+        "statut": "ecart",
+        "base": "85:19 p.590"
+      },
+      {
+        "hizb": 59,
+        "eighth": 6,
+        "key": "84:16",
+        "page": 589,
+        "statut": "ecart",
+        "base": "86:4 p.591"
+      },
+      {
+        "hizb": 59,
+        "eighth": 7,
+        "key": "85:12",
+        "page": 590,
+        "statut": "ecart",
+        "base": "86:11 p.591"
+      },
+      {
+        "hizb": 60,
+        "eighth": 2,
+        "key": "91:1",
+        "page": 595,
+        "statut": "ecart",
+        "base": "100:9 p.600"
+      },
+      {
+        "hizb": 60,
+        "eighth": 3,
+        "key": "92:1",
+        "page": 595,
+        "statut": "ecart",
+        "base": "102:2 p.600"
+      },
+      {
+        "hizb": 60,
+        "eighth": 4,
+        "key": "93:1",
+        "page": 596,
+        "statut": "ecart",
+        "base": "104:4 p.601"
+      },
+      {
+        "hizb": 60,
+        "eighth": 5,
+        "key": "94:1",
+        "page": 596,
+        "statut": "ecart",
+        "base": "106:4 p.602"
+      },
+      {
+        "hizb": 60,
+        "eighth": 6,
+        "key": "100:1",
+        "page": 599,
+        "statut": "ecart",
+        "base": "109:3 p.603"
+      },
+      {
+        "hizb": 60,
+        "eighth": 7,
+        "key": "100:9",
+        "page": 600,
+        "statut": "ecart",
+        "base": "112:3 p.604"
+      }
+    ],
+    "ecarts_v2": [],
+    "first": {
+      "number": 1,
+      "hizb": 1,
+      "eighth_index": 0,
+      "juz": 1,
+      "start_id": 1,
+      "start_surah": 1,
+      "start_ayah": 1,
+      "start_page": 1,
+      "end_id": 22,
+      "end_surah": 2,
+      "end_ayah": 15,
+      "end_page": 3,
+      "source": "hizb",
+      "marker": false
+    },
+    "last": {
+      "number": 480,
+      "hizb": 60,
+      "eighth_index": 7,
+      "juz": 30,
+      "start_id": 6202,
+      "start_surah": 112,
+      "start_ayah": 3,
+      "start_page": 604,
+      "end_id": 6214,
+      "end_surah": 114,
+      "end_ayah": 6,
+      "end_page": 604,
+      "source": "marker",
+      "marker": true
+    }
+  },
+  "reperes_interpoles": [
+    {
+      "huitieme": 103,
+      "base": "6:32 p.131",
+      "attendu": "6:32 p.131",
+      "correction": null,
+      "source": "6:32 p.131",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 207,
+      "base": "14:48 p.261",
+      "attendu": "14:48 p.261",
+      "correction": null,
+      "source": "14:48 p.261",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 215,
+      "base": "16:45 p.272",
+      "attendu": "16:45 p.272",
+      "correction": "16:38 p.271",
+      "source": "16:45 p.272",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 239,
+      "base": "18:66 p.301",
+      "attendu": "18:66 p.301",
+      "correction": null,
+      "source": "18:66 p.301",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 295,
+      "base": "26:97 p.371",
+      "attendu": "26:97 p.371",
+      "correction": null,
+      "source": "26:97 p.371",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 311,
+      "base": "28:45 p.391",
+      "attendu": "28:45 p.391",
+      "correction": null,
+      "source": "28:45 p.391",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 335,
+      "base": "33:28 p.421",
+      "attendu": "33:28 p.421",
+      "correction": null,
+      "source": "33:28 p.421",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 343,
+      "base": "34:21 p.430",
+      "attendu": "34:21 p.430",
+      "correction": null,
+      "source": "34:21 p.430",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 367,
+      "base": "39:26 p.461",
+      "attendu": "39:26 p.461",
+      "correction": null,
+      "source": "39:26 p.461",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 375,
+      "base": "40:36 p.471",
+      "attendu": "40:36 p.471",
+      "correction": null,
+      "source": "40:36 p.471",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 399,
+      "base": "45:31 p.501",
+      "attendu": "45:31 p.501",
+      "correction": null,
+      "source": "45:31 p.501",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 414,
+      "base": "50:43 p.520",
+      "attendu": "50:43 p.520",
+      "correction": "50:27 p.519",
+      "source": "50:43 p.520",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 415,
+      "base": "51:15 p.521",
+      "attendu": "51:15 p.521",
+      "correction": "51:1 p.520",
+      "source": "51:15 p.521",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 431,
+      "base": "57:25 p.541",
+      "attendu": "57:25 p.541",
+      "correction": null,
+      "source": "57:25 p.541",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 438,
+      "base": "61:1 p.551",
+      "attendu": "61:1 p.551",
+      "correction": "60:7 p.550",
+      "source": "61:1 p.551",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 439,
+      "base": "61:8 p.552",
+      "attendu": "61:8 p.552",
+      "correction": "61:1 p.551",
+      "source": "61:8 p.552",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 445,
+      "base": "66:9 p.561",
+      "attendu": "66:9 p.561",
+      "correction": null,
+      "source": "66:9 p.561",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 446,
+      "base": "66:11 p.561",
+      "attendu": "66:11 p.561",
+      "correction": null,
+      "source": "66:11 p.561",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 447,
+      "base": "66:12 p.561",
+      "attendu": "66:12 p.561",
+      "correction": null,
+      "source": "66:12 p.561",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 455,
+      "base": "71:23 p.571",
+      "attendu": "71:23 p.571",
+      "correction": null,
+      "source": "71:23 p.571",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 462,
+      "base": "77:28 p.581",
+      "attendu": "77:28 p.581",
+      "correction": null,
+      "source": "77:28 p.581",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 463,
+      "base": "77:39 p.581",
+      "attendu": "77:39 p.581",
+      "correction": null,
+      "source": "77:39 p.581",
+      "statut": "ok"
+    },
+    {
+      "huitieme": 469,
+      "base": "85:19 p.590",
+      "attendu": "85:19 p.590",
+      "correction": "84:1 p.589",
+      "source": "85:19 p.590",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 470,
+      "base": "86:4 p.591",
+      "attendu": "86:4 p.591",
+      "correction": "84:16 p.589",
+      "source": "86:4 p.591",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 471,
+      "base": "86:11 p.591",
+      "attendu": "86:11 p.591",
+      "correction": "85:12 p.590",
+      "source": "86:11 p.591",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 475,
+      "base": "102:2 p.600",
+      "attendu": "102:2 p.600",
+      "correction": "92:1 p.595",
+      "source": "102:2 p.600",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 476,
+      "base": "104:4 p.601",
+      "attendu": "104:4 p.601",
+      "correction": "93:1 p.596",
+      "source": "104:4 p.601",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 477,
+      "base": "106:4 p.602",
+      "attendu": "106:4 p.602",
+      "correction": "94:1 p.596",
+      "source": "106:4 p.602",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 478,
+      "base": "109:3 p.603",
+      "attendu": "109:3 p.603",
+      "correction": "100:1 p.599",
+      "source": "109:3 p.603",
+      "statut": "ecart-validation"
+    },
+    {
+      "huitieme": 479,
+      "base": "112:3 p.604",
+      "attendu": "112:3 p.604",
+      "correction": "100:9 p.600",
+      "source": "112:3 p.604",
+      "statut": "ecart-validation"
+    }
+  ],
+  "ecarts": [
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 27 huitième 4 : 16:1 p.267, base 16:15 p.269",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 27 huitième 5 : 16:15 p.269, base 16:30 p.270",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 27 huitième 6 : 16:30 p.270, base 16:38 p.271",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 27 huitième 7 : 16:38 p.271, base 16:45 p.272",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 52 huitième 4 : 50:1 p.518, base 50:9 p.518",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 52 huitième 5 : 50:9 p.518, base 50:27 p.519",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 52 huitième 6 : 50:27 p.519, base 50:43 p.520",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 52 huitième 7 : 51:1 p.520, base 51:15 p.521",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 55 huitième 5 : 60:1 p.549, base 60:7 p.550",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 55 huitième 6 : 60:7 p.550, base 61:1 p.551",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 55 huitième 7 : 61:1 p.551, base 61:8 p.552",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 2 : 81:1 p.586, base 83:14 p.588",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 3 : 82:1 p.587, base 84:16 p.589",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 4 : 83:14 p.588, base 85:12 p.590",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 5 : 84:1 p.589, base 85:19 p.590",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 6 : 84:16 p.589, base 86:4 p.591",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 59 huitième 7 : 85:12 p.590, base 86:11 p.591",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 2 : 91:1 p.595, base 100:9 p.600",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 3 : 92:1 p.595, base 102:2 p.600",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 4 : 93:1 p.596, base 104:4 p.601",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 5 : 94:1 p.596, base 106:4 p.602",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 6 : 100:1 p.599, base 109:3 p.603",
+      "donnees": null
+    },
+    {
+      "categorie": "validation-eighths",
+      "detail": "validation hizb 60 huitième 7 : 100:9 p.600, base 112:3 p.604",
+      "donnees": null
+    }
+  ],
+  "corrections_sql": [
+    "update public.reperes set sourate = 16, verset = 38, page = 271, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 215;",
+    "update public.reperes set sourate = 50, verset = 27, page = 519, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 414;",
+    "update public.reperes set sourate = 51, verset = 1, page = 520, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 415;",
+    "update public.reperes set sourate = 60, verset = 7, page = 550, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 438;",
+    "update public.reperes set sourate = 61, verset = 1, page = 551, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 439;",
+    "update public.reperes set sourate = 84, verset = 1, page = 589, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 469;",
+    "update public.reperes set sourate = 84, verset = 16, page = 589, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 470;",
+    "update public.reperes set sourate = 85, verset = 12, page = 590, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 471;",
+    "update public.reperes set sourate = 92, verset = 1, page = 595, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 475;",
+    "update public.reperes set sourate = 93, verset = 1, page = 596, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 476;",
+    "update public.reperes set sourate = 94, verset = 1, page = 596, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 477;",
+    "update public.reperes set sourate = 100, verset = 1, page = 599, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 478;",
+    "update public.reperes set sourate = 100, verset = 9, page = 600, exact = true where riwaya = 'warsh' and sens = 'fatiha_vers_nas' and huitieme = 479;"
+  ],
+  "eighths_corrections_sql": [
+    "update public.quran_warsh_eighths set start_id = 1907, start_surah = 16, start_ayah = 1, start_page = 267, juz = 14 where number = 213;",
+    "update public.quran_warsh_eighths set start_id = 1921, start_surah = 16, start_ayah = 15, start_page = 269, juz = 14 where number = 214;",
+    "update public.quran_warsh_eighths set start_id = 1936, start_surah = 16, start_ayah = 30, start_page = 270, juz = 14 where number = 215;",
+    "update public.quran_warsh_eighths set start_id = 1944, start_surah = 16, start_ayah = 38, start_page = 271, juz = 14 where number = 216;",
+    "update public.quran_warsh_eighths set start_id = 4611, start_surah = 50, start_ayah = 1, start_page = 518, juz = 26 where number = 413;",
+    "update public.quran_warsh_eighths set start_id = 4619, start_surah = 50, start_ayah = 9, start_page = 518, juz = 26 where number = 414;",
+    "update public.quran_warsh_eighths set start_id = 4637, start_surah = 50, start_ayah = 27, start_page = 519, juz = 26 where number = 415;",
+    "update public.quran_warsh_eighths set start_id = 4656, start_surah = 51, start_ayah = 1, start_page = 520, juz = 26 where number = 416;",
+    "update public.quran_warsh_eighths set start_id = 5128, start_surah = 60, start_ayah = 1, start_page = 549, juz = 28 where number = 438;",
+    "update public.quran_warsh_eighths set start_id = 5134, start_surah = 60, start_ayah = 7, start_page = 550, juz = 28 where number = 439;",
+    "update public.quran_warsh_eighths set start_id = 5141, start_surah = 61, start_ayah = 1, start_page = 551, juz = 28 where number = 440;",
+    "update public.quran_warsh_eighths set start_id = 5776, start_surah = 81, start_ayah = 1, start_page = 586, juz = 30 where number = 467;",
+    "update public.quran_warsh_eighths set start_id = 5805, start_surah = 82, start_ayah = 1, start_page = 587, juz = 30 where number = 468;",
+    "update public.quran_warsh_eighths set start_id = 5837, start_surah = 83, start_ayah = 14, start_page = 588, juz = 30 where number = 469;",
+    "update public.quran_warsh_eighths set start_id = 5860, start_surah = 84, start_ayah = 1, start_page = 589, juz = 30 where number = 470;",
+    "update public.quran_warsh_eighths set start_id = 5875, start_surah = 84, start_ayah = 16, start_page = 589, juz = 30 where number = 471;",
+    "update public.quran_warsh_eighths set start_id = 5896, start_surah = 85, start_ayah = 12, start_page = 590, juz = 30 where number = 472;",
+    "update public.quran_warsh_eighths set start_id = 6021, start_surah = 91, start_ayah = 1, start_page = 595, juz = 30 where number = 475;",
+    "update public.quran_warsh_eighths set start_id = 6036, start_surah = 92, start_ayah = 1, start_page = 595, juz = 30 where number = 476;",
+    "update public.quran_warsh_eighths set start_id = 6057, start_surah = 93, start_ayah = 1, start_page = 596, juz = 30 where number = 477;",
+    "update public.quran_warsh_eighths set start_id = 6068, start_surah = 94, start_ayah = 1, start_page = 596, juz = 30 where number = 478;",
+    "update public.quran_warsh_eighths set start_id = 6126, start_surah = 100, start_ayah = 1, start_page = 599, juz = 30 where number = 479;",
+    "update public.quran_warsh_eighths set start_id = 6134, start_surah = 100, start_ayah = 9, start_page = 600, juz = 30 where number = 480;"
+  ],
+  "echantillons": [
+    {
+      "key": "50:24",
+      "page": 519
+    },
+    {
+      "key": "70:40",
+      "page": 569
+    },
+    {
+      "key": "26:106",
+      "page": 371
+    },
+    {
+      "key": "22:25",
+      "page": 335
+    },
+    {
+      "key": "51:14",
+      "page": 521
+    }
+  ],
+  "importe": false
+}
