@@ -12,7 +12,8 @@ import { professorHoursService } from "@/services/professorHoursService";
 import { SessionsTable } from "@/components/professor/SessionsTable";
 import { getGroupFee } from "@/lib/fees";
 import { usePaymentExclusions } from "@/hooks/usePaymentExclusions";
-import { getCurrentInstitutId } from "@/lib/institutes";
+import { usePaymentTarifs } from "@/hooks/usePaymentTarifs";
+import { getCurrentInstitutId, getInstitutGroups } from "@/lib/institutes";
 import { formatDateForInput } from "@/utils/dateUtils";
 import type { Member } from "@/types/member";
 import type { ProfessorSession } from "@/types/professorHours";
@@ -55,10 +56,13 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
   const today = formatDateForInput(new Date());
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
+  const [groupeFiltre, setGroupeFiltre] = useState("tous");
   const [professorSessions, setProfessorSessions] = useState<ProfessorSession[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const { excluded, exclude, include } = usePaymentExclusions(selectedMonth);
+  const { tarifs } = usePaymentTarifs();
+  const groupesDisponibles = getInstitutGroups();
 
   const selYear = parseInt(selectedMonth.split("-")[0]);
   const selMonth = parseInt(selectedMonth.split("-")[1]);
@@ -78,8 +82,11 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
   }, [selYear, selMonth, refreshKey]);
 
   const financeData = useMemo(() => {
-    const activeMembers = members.filter((m) => !excluded.has(m.id));
-    const excludedMembers = members.filter((m) => excluded.has(m.id));
+    const membresFiltres = members.filter(
+      (m) => groupeFiltre === "tous" || m.group === groupeFiltre
+    );
+    const activeMembers = membresFiltres.filter((m) => !excluded.has(m.id));
+    const excludedMembers = membresFiltres.filter((m) => excluded.has(m.id));
     const totalStudents = activeMembers.length;
 
     const totalHours = professorSessions
@@ -189,15 +196,27 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
       };
     }
 
-    const paymentsThisMonth = members.flatMap((m) =>
+    const paymentsThisMonth = membresFiltres.flatMap((m) =>
       (m.payments || []).filter((p) => p.date && p.date.startsWith(selectedMonth))
     );
-    const paidCount = paymentsThisMonth.length;
-    const latePayers = activeMembers.filter(
-      (m) => !m.payments?.some((p) => p.date && p.date.startsWith(selectedMonth))
-    );
+    const paiementsParMembre = new Map<string, number>();
+    for (const membre of activeMembers) {
+      const recu = (membre.payments || [])
+        .filter((p) => p.date && p.date.startsWith(selectedMonth))
+        .reduce((sum, p) => sum + Number(p.amount || MONTHLY_FEE), 0);
+      paiementsParMembre.set(membre.id, recu);
+    }
+    const paiementComplet = activeMembers.filter((m) => {
+      const recu = paiementsParMembre.get(m.id) ?? 0;
+      return recu >= getGroupFee(m.group, tarifs, selectedMonth);
+    });
+    const paidCount = paiementComplet.length;
+    const latePayers = activeMembers.filter((m) => {
+      const recu = paiementsParMembre.get(m.id) ?? 0;
+      return recu < getGroupFee(m.group, tarifs, selectedMonth);
+    });
     const expectedRevenue = activeMembers.reduce(
-      (sum, m) => sum + getGroupFee(m.group),
+      (sum, m) => sum + getGroupFee(m.group, tarifs, selectedMonth),
       0
     );
     const collectedRevenue = paymentsThisMonth.reduce(
@@ -226,7 +245,16 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
       projectedMargin,
       recoverable: projectedMargin >= 0,
     };
-  }, [members, selectedMonth, professorSessions, excluded, isAttanzil, today]);
+  }, [
+    members,
+    selectedMonth,
+    groupeFiltre,
+    professorSessions,
+    excluded,
+    tarifs,
+    isAttanzil,
+    today,
+  ]);
 
   const monthLabel = new Date(selYear, selMonth - 1).toLocaleDateString("fr-FR", {
     month: "long",
@@ -356,7 +384,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
           <CardDescription>
             {isAttanzil
               ? `Plans convenus (${150}€ en 1 à 5 échéances, ex. 30€/mois) et coût professeur à ${HOURLY_RATE}€/h`
-              : `Cotisations par groupe (Jeudi 10€ • Dimanche/Nouraniya 20€) et coût professeur à ${HOURLY_RATE}€/h`}
+              : `Cotisations — Jeudi ${getGroupFee("Jeudi", tarifs, selectedMonth)} € · Dimanche ${getGroupFee("Dimanche", tarifs, selectedMonth)} € · Nouraniya ${getGroupFee("Lundi", tarifs, selectedMonth)} € — coût professeur à ${HOURLY_RATE} €/h` }
           </CardDescription>
         </CardHeader>
       </Card>
@@ -374,6 +402,19 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
           </Button>
         </div>
         <div className="flex gap-2">
+          <select
+            value={groupeFiltre}
+            onChange={(event) => setGroupeFiltre(event.target.value)}
+            aria-label="Filtrer par groupe"
+            className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
+          >
+            <option value="tous">Tous les groupes</option>
+            {groupesDisponibles.map((groupe) => (
+              <option key={groupe} value={groupe}>
+                {groupe === "Lundi" ? "Nouraniya" : groupe}
+              </option>
+            ))}
+          </select>
           <Button variant="outline" size="sm" onClick={() => onRefresh?.()}>
             <RefreshCw className="h-4 w-4 mr-1" />
             Rafraîchir
@@ -754,7 +795,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
                           <Badge variant="outline">{m.group}</Badge>
                         </td>
                         <td className="py-3 font-semibold">
-                          {getGroupFee(m.group)}€
+                          {getGroupFee(m.group, tarifs, selectedMonth)}€
                         </td>
                         <td className="py-3 text-slate-500">{m.city || "—"}</td>
                         <td className="py-3">

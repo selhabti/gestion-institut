@@ -16,6 +16,7 @@ interface DialoguePaiementZayedProps {
   membre: Member | null;
   mois: string;
   tarif: number;
+  mode?: "creer" | "corriger";
   onClose: () => void;
   onValider: (montant: number) => Promise<void>;
 }
@@ -27,15 +28,17 @@ export function DialoguePaiementZayed({
   membre,
   mois,
   tarif,
+  mode = "creer",
   onClose,
   onValider,
 }: DialoguePaiementZayedProps) {
   const [montant, setMontant] = useState(String(tarif));
   const [saving, setSaving] = useState(false);
+  const correction = mode === "corriger";
 
   useEffect(() => {
     if (membre) setMontant(String(tarif));
-  }, [membre, tarif]);
+  }, [membre, tarif, mode]);
 
   const valeur = Number(montant);
   const supplement = Number.isFinite(valeur) ? valeur - tarif : 0;
@@ -55,7 +58,11 @@ export function DialoguePaiementZayed({
     <Dialog open={Boolean(membre)} onOpenChange={(ouvert) => { if (!ouvert) onClose(); }}>
       <DialogContent data-testid="dialogue-paiement-zayed">
         <DialogHeader>
-          <DialogTitle>Encaisser la cotisation</DialogTitle>
+          <DialogTitle>
+            {correction
+              ? "Corriger le montant reçu"
+              : "Encaisser la cotisation"}
+          </DialogTitle>
           <DialogDescription>
             {membre ? `${membre.firstName} ${membre.lastName}` : ""} — {mois}
           </DialogDescription>
@@ -97,7 +104,11 @@ export function DialoguePaiementZayed({
             onClick={() => void valider()}
             disabled={saving || !Number.isFinite(valeur) || valeur <= 0}
           >
-            {saving ? "Enregistrement…" : "Enregistrer le paiement"}
+            {saving
+              ? "Enregistrement…"
+              : correction
+              ? "Enregistrer la correction"
+              : "Enregistrer le paiement"}
           </Button>
         </DialogFooter>
       </DialogContent>

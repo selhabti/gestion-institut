@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   EyeOff,
+  Pencil,
   RotateCcw,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -20,7 +21,7 @@ import { capitalize } from "@/lib/utils";
 import { getGroupFee } from "@/lib/fees";
 import { formatDateForInput } from "@/utils/dateUtils";
 import { usePaymentExclusions } from "@/hooks/usePaymentExclusions";
-import { getCurrentInstitutId } from "@/lib/institutes";
+import { getCurrentInstitutId, getInstitutGroups } from "@/lib/institutes";
 import { usePaymentTarifs } from "@/hooks/usePaymentTarifs";
 import { DialoguePaiementZayed } from "@/components/paiements/DialoguePaiementZayed";
 import { DialogueTarifsZayed } from "@/components/paiements/DialogueTarifsZayed";
@@ -64,6 +65,7 @@ type LignePaiement = {
   fee: number;
   paiement: Member["payments"][number] | null;
   montantPaye: number | null;
+  reste: number;
   isExcluded: boolean;
 };
 
@@ -85,6 +87,7 @@ export function MonthlyPaymentsTab({
   canManageTarifs = false,
 }: MonthlyPaymentsTabProps) {
   const [search, setSearch] = useState("");
+  const [groupeFiltre, setGroupeFiltre] = useState("tous");
   const [month, setMonth] = useState(currentMonth);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payǸ)
@@ -93,11 +96,13 @@ export function MonthlyPaymentsTab({
   const [paiementEnCours, setPaiementEnCours] = useState<{
     row: LignePaiement;
     montant: number;
+    mode: "creer" | "corriger";
   } | null>(null);
   const [tarifsOuverts, setTarifsOuverts] = useState(false);
   const { tarifs, enregistrer } = usePaymentTarifs();
   const { excluded, exclude, include } = usePaymentExclusions(month);
   const isAttanzil = getCurrentInstitutId() === "attanzil";
+  const groupesDisponibles = getInstitutGroups();
 
   const shiftMonth = (delta: number) => {
     const [year, monthNumber] = month.split("-").map(Number);
@@ -132,22 +137,29 @@ export function MonthlyPaymentsTab({
   const rows = useMemo(
     () =>
       members
-        .filter((m) =>
-          normaliserRecherche(
-            `${m.firstName} ${m.lastName} ${m.group}`
-          ).includes(normaliserRecherche(search))
+        .filter(
+          (m) =>
+            (groupeFiltre === "tous" || m.group === groupeFiltre) &&
+            normaliserRecherche(
+              `${m.firstName} ${m.lastName} ${m.group}`
+            ).includes(normaliserRecherche(search))
         )
         .map((m) => {
           const fee = getGroupFee(m.group, tarifs, month);
           const paiement = paiementOf(m);
           const cle = `${month}:${m.id}`;
+          const montantPaye = paiement
+            ? montants[cle] ?? Number(paiement.amount ?? fee)
+            : null;
           return {
             member: m,
             fee,
             paiement,
-            montantPaye: paiement
-              ? montants[cle] ?? Number(paiement.amount ?? fee)
-              : null,
+            montantPaye,
+            reste:
+              montantPaye == null
+                ? fee
+                : Math.max(0, fee - montantPaye),
             isExcluded: excluded.has(m.id),
           } satisfies LignePaiement;
         })
@@ -155,6 +167,7 @@ export function MonthlyPaymentsTab({
     [
       members,
       search,
+      groupeFiltre,
       overrides,
       month,
       excluded,
@@ -164,7 +177,7 @@ export function MonthlyPaymentsTab({
   );
 
   const activeRows = rows.filter((r) => !r.isExcluded);
-  const lateRows = activeRows.filter((r) => !r.paiement);
+  const lateRows = activeRows.filter((r) => r.reste > 0);
 
   const markPaid = async (row: LignePaiement, montant: number) => {
     setBusyId(row.member.id);
@@ -308,7 +321,32 @@ export function MonthlyPaymentsTab({
     }
   };
 
-  const paidCount = activeRows.filter((r) => r.paiement).length;
+  const corrigerPaiement = async (row: LignePaiement, montant: number) => {
+    if (!row.paiement) return;
+    setBusyId(row.member.id);
+    try {
+      const { error } = await supabase
+        .from("payments")
+        .update({ amount: montant })
+        .eq("id", row.paiement.id);
+      if (error) throw error;
+      setMontants((prev) => ({
+        ...prev,
+        [`${month}:${row.member.id}`]: montant,
+      }));
+      toast.success(`Montant corrigé : ${euros(montant)}`);
+      onDataChanged?.();
+    } catch (error) {
+      console.error(error);
+      toast.error("Impossible de corriger le montant");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const paidCount = activeRows.filter(
+    (r) => r.paiement && r.reste === 0
+  ).length;
   const collected = rows
     .filter((r) => r.paiement)
     .reduce((s, r) => s + Number(r.montantPaye ?? 0), 0);
@@ -352,9 +390,10 @@ export function MonthlyPaymentsTab({
                 variant="outline"
                 size="sm"
                 className="mt-2 h-7 px-2 text-xs"
+                data-testid="btn-modifier-tarifs-zayed"
                 onClick={() => setTarifsOuverts(true)}
               >
-                Modifier
+                Modifier les tarifs
               </Button>
             )}
           </CardContent>
@@ -386,6 +425,19 @@ export function MonthlyPaymentsTab({
                 Mois actuel
               </Button>
             )}
+            <select
+              value={groupeFiltre}
+              onChange={(event) => setGroupeFiltre(event.target.value)}
+              aria-label="Filtrer par groupe"
+              className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
+            >
+              <option value="tous">Tous les groupes</option>
+              {groupesDisponibles.map((groupe) => (
+                <option key={groupe} value={groupe}>
+                  {groupe === "Lundi" ? "Nouraniya" : groupe}
+                </option>
+              ))}
+            </select>
             <div className="relative">
               <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <Input
@@ -414,6 +466,7 @@ export function MonthlyPaymentsTab({
               <tbody>
                 {rows.map((row) => {
                   const paid = Boolean(row.paiement);
+                  const partiel = paid && row.reste > 0;
                   const isExcluded = row.isExcluded;
                   return (
                     <tr
@@ -446,6 +499,11 @@ export function MonthlyPaymentsTab({
                             }`}
                           >
                             reçu {euros(row.montantPaye)}
+                            {row.reste > 0 && (
+                              <span className="block text-rose-600">
+                                reste dû {euros(row.reste)}
+                              </span>
+                            )}
                           </span>
                         )}
                       </td>
@@ -457,9 +515,13 @@ export function MonthlyPaymentsTab({
                           >
                             Exclu
                           </Badge>
+                        ) : partiel ? (
+                          <Badge className="bg-amber-100 text-amber-800 border-amber-200">
+                            Partiel
+                          </Badge>
                         ) : paid ? (
                           <Badge className="bg-emerald-500 text-white">
-                            Payé
+                            PayǸ
                           </Badge>
                         ) : (
                           <Badge className="bg-rose-50 text-rose-700 border-rose-200">
@@ -491,6 +553,7 @@ export function MonthlyPaymentsTab({
                                     : setPaiementEnCours({
                                         row,
                                         montant: row.fee,
+                                        mode: "creer",
                                       })
                                 }
                                 title={
@@ -498,14 +561,36 @@ export function MonthlyPaymentsTab({
                                     ? "Annuler le paiement"
                                     : "Encaisser le paiement"
                                 }
-                                className={`h-10 w-10 rounded-xl flex items-center justify-center border transition-colors disabled:opacity-50 ${
+                                className={`h-9 rounded-xl flex items-center justify-center gap-1 px-2 text-xs border transition-colors disabled:opacity-50 ${
                                   paid
                                     ? "bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600"
-                                    : "bg-white text-slate-400 border-slate-200 hover:bg-slate-50"
+                                    : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
                                 }`}
                               >
-                                <CreditCard className="h-5 w-5" />
+                                <CreditCard className="h-4 w-4" />
+                                <span>{paid ? "Annuler" : "Encaisser"}</span>
                               </button>
+                              {paid && (
+                                <button
+                                  type="button"
+                                  disabled={busyId === row.member.id}
+                                  onClick={() =>
+                                    setPaiementEnCours({
+                                      row,
+                                      montant:
+                                        row.reste > 0
+                                          ? row.fee
+                                          : row.montantPaye ?? row.fee,
+                                      mode: "corriger",
+                                    })
+                                  }
+                                  title={partiel ? "Compléter le paiement" : "Corriger le montant reçu"}
+                                  className="h-9 rounded-xl flex items-center justify-center gap-1 border border-slate-200 bg-white px-2 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-50"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                  <span>{partiel ? "Compléter" : "Corriger"}</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 disabled={busyId === row.member.id}
@@ -539,10 +624,15 @@ export function MonthlyPaymentsTab({
         membre={paiementEnCours?.row.member ?? null}
         mois={monthLabel(month)}
         tarif={paiementEnCours?.row.fee ?? 0}
+        mode={paiementEnCours?.mode ?? "creer"}
         onClose={() => setPaiementEnCours(null)}
         onValider={async (montant) => {
           if (!paiementEnCours) return;
-          await markPaid(paiementEnCours.row, montant);
+          if (paiementEnCours.mode === "corriger") {
+            await corrigerPaiement(paiementEnCours.row, montant);
+          } else {
+            await markPaid(paiementEnCours.row, montant);
+          }
         }}
       />
 

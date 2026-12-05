@@ -30,11 +30,20 @@ where group_type = 'Jeudi' and amount = 10;
 
 alter table public.payment_tarifs enable row level security;
 
+-- Lecture : tout utilisateur authentifié (écran Paiements/Finances).
 drop policy if exists payment_tarifs_staff on public.payment_tarifs;
-create policy payment_tarifs_staff on public.payment_tarifs
+drop policy if exists payment_tarifs_select on public.payment_tarifs;
+drop policy if exists payment_tarifs_write on public.payment_tarifs;
+
+create policy payment_tarifs_select on public.payment_tarifs
+  for select to authenticated
+  using (public.is_staff(auth.uid()));
+
+-- Écriture : admin ou super admin uniquement.
+create policy payment_tarifs_write on public.payment_tarifs
   for all to authenticated
-  using (auth.uid() is not null)
-  with check (auth.uid() is not null);
+  using (public.is_admin(auth.uid()))
+  with check (public.is_admin(auth.uid()));
 
 grant select, insert, update, delete on public.payment_tarifs to authenticated;
 
