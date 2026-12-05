@@ -21,6 +21,9 @@ import { getGroupFee } from "@/lib/fees";
 import { formatDateForInput } from "@/utils/dateUtils";
 import { usePaymentExclusions } from "@/hooks/usePaymentExclusions";
 import { getCurrentInstitutId } from "@/lib/institutes";
+import { usePaymentTarifs } from "@/hooks/usePaymentTarifs";
+import { DialoguePaiementZayed } from "@/components/paiements/DialoguePaiementZayed";
+import { DialogueTarifsZayed } from "@/components/paiements/DialogueTarifsZayed";
 import {
   annuler,
   chargerPaiements,
@@ -53,17 +56,46 @@ const monthLabel = (ym: string) => {
 interface MonthlyPaymentsTabProps {
   members: Member[];
   onDataChanged?: () => void;
+  canManageTarifs?: boolean;
 }
+
+type LignePaiement = {
+  member: Member;
+  fee: number;
+  paiement: Member["payments"][number] | null;
+  montantPaye: number | null;
+  isExcluded: boolean;
+};
+
+const euros = (valeur: number): string =>
+  `${valeur.toFixed(2).replace(".", ",")} €`;
+
+const normaliserRecherche = (valeur: string): string =>
+  valeur
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+const GROUPES_TARIFS = ["Jeudi", "Dimanche", "Lundi"] as const;
 
 export function MonthlyPaymentsTab({
   members,
   onDataChanged,
+  canManageTarifs = false,
 }: MonthlyPaymentsTabProps) {
   const [search, setSearch] = useState("");
   const [month, setMonth] = useState(currentMonth);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payé)
+  // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payǸ)
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
+  const [montants, setMontants] = useState<Record<string, number>>({});
+  const [paiementEnCours, setPaiementEnCours] = useState<{
+    row: LignePaiement;
+    montant: number;
+  } | null>(null);
+  const [tarifsOuverts, setTarifsOuverts] = useState(false);
+  const { tarifs, enregistrer } = usePaymentTarifs();
   const { excluded, exclude, include } = usePaymentExclusions(month);
   const isAttanzil = getCurrentInstitutId() === "attanzil";
 
@@ -75,37 +107,66 @@ export function MonthlyPaymentsTab({
     );
   };
 
-  const paidIdOf = (m: Member): string | null => {
+  const paiementOf = (m: Member): LignePaiement["paiement"] => {
     const key = `${month}:${m.id}`;
-    if (key in overrides) return overrides[key];
-    const p = (m.payments || []).find(
-      (pp) => String(pp.date || "").slice(0, 7) === month
-    );
-    return p?.id ?? null;
+    const existant =
+      (m.payments || []).find(
+        (pp) => String(pp.date || "").slice(0, 7) === month
+      ) ?? null;
+
+    if (key in overrides) {
+      const id = overrides[key];
+      if (!id) return null;
+      return {
+        id,
+        date: existant?.date ?? `${month}-01`,
+        amount: montants[key] ?? existant?.amount ?? 0,
+        mode: existant?.mode ?? "mensuel",
+        installmentLabel: existant?.installmentLabel ?? null,
+      };
+    }
+
+    return existant;
   };
 
   const rows = useMemo(
     () =>
       members
         .filter((m) =>
-          `${m.firstName} ${m.lastName}`
-            .toLowerCase()
-            .includes(search.toLowerCase())
+          normaliserRecherche(
+            `${m.firstName} ${m.lastName} ${m.group}`
+          ).includes(normaliserRecherche(search))
         )
-        .map((m) => ({
-          member: m,
-          fee: getGroupFee(m.group),
-          paymentId: paidIdOf(m),
-          isExcluded: excluded.has(m.id),
-        }))
+        .map((m) => {
+          const fee = getGroupFee(m.group, tarifs, month);
+          const paiement = paiementOf(m);
+          const cle = `${month}:${m.id}`;
+          return {
+            member: m,
+            fee,
+            paiement,
+            montantPaye: paiement
+              ? montants[cle] ?? Number(paiement.amount ?? fee)
+              : null,
+            isExcluded: excluded.has(m.id),
+          } satisfies LignePaiement;
+        })
         .sort((a, b) => a.member.lastName.localeCompare(b.member.lastName)),
-    [members, search, overrides, month, excluded]
+    [
+      members,
+      search,
+      overrides,
+      month,
+      excluded,
+      tarifs,
+      montants,
+    ]
   );
 
   const activeRows = rows.filter((r) => !r.isExcluded);
-  const lateRows = activeRows.filter((r) => !r.paymentId);
+  const lateRows = activeRows.filter((r) => !r.paiement);
 
-  const markPaid = async (row: (typeof rows)[number]) => {
+  const markPaid = async (row: LignePaiement, montant: number) => {
     setBusyId(row.member.id);
     try {
       if (isAttanzil) {
@@ -114,7 +175,7 @@ export function MonthlyPaymentsTab({
           {
             id,
             memberId: row.member.id,
-            montant: row.fee,
+            montant,
             echeanceId: null,
             mois: month,
             mode: "mensuel",
@@ -124,8 +185,12 @@ export function MonthlyPaymentsTab({
           ...prev,
           [`${month}:${row.member.id}`]: id,
         }));
+        setMontants((prev) => ({
+          ...prev,
+          [`${month}:${row.member.id}`]: montant,
+        }));
         toast.success(
-          `Paiement de ${row.fee}€ enregistré pour ${monthLabel(month)}`
+          `Paiement de ${euros(montant)} enregistrǸ pour ${monthLabel(month)}`
         );
         onDataChanged?.();
         return;
@@ -145,7 +210,7 @@ export function MonthlyPaymentsTab({
         .insert({
           member_id: row.member.id,
           payment_date: paymentDate,
-          amount: row.fee,
+          amount: montant,
           created_by: user?.id ?? null,
         })
         .select()
@@ -155,8 +220,12 @@ export function MonthlyPaymentsTab({
         ...prev,
         [`${month}:${row.member.id}`]: data.id,
       }));
+      setMontants((prev) => ({
+        ...prev,
+        [`${month}:${row.member.id}`]: montant,
+      }));
       toast.success(
-        `Paiement de ${row.fee}€ enregistré pour ${monthLabel(month)}`
+        `Paiement de ${euros(montant)} enregistrǸ pour ${monthLabel(month)}`
       );
       onDataChanged?.();
     } catch (error) {
@@ -167,8 +236,8 @@ export function MonthlyPaymentsTab({
     }
   };
 
-  const unmark = async (row: (typeof rows)[number]) => {
-    if (!row.paymentId) return;
+  const unmark = async (row: LignePaiement) => {
+    if (!row.paiement) return;
 
     if (isAttanzil) {
       setBusyId(row.member.id);
@@ -218,12 +287,17 @@ export function MonthlyPaymentsTab({
       const { error } = await supabase
         .from("payments")
         .delete()
-        .eq("id", row.paymentId);
+        .eq("id", row.paiement.id);
       if (error) throw error;
       setOverrides((prev) => ({
         ...prev,
         [`${month}:${row.member.id}`]: null,
       }));
+      setMontants((prev) => {
+        const suivant = { ...prev };
+        delete suivant[`${month}:${row.member.id}`];
+        return suivant;
+      });
       toast.success("Paiement annulé");
       onDataChanged?.();
     } catch (error) {
@@ -234,10 +308,10 @@ export function MonthlyPaymentsTab({
     }
   };
 
-  const paidCount = activeRows.filter((r) => r.paymentId).length;
+  const paidCount = activeRows.filter((r) => r.paiement).length;
   const collected = rows
-    .filter((r) => r.paymentId)
-    .reduce((s, r) => s + r.fee, 0);
+    .filter((r) => r.paiement)
+    .reduce((s, r) => s + Number(r.montantPaye ?? 0), 0);
 
   return (
     <div className="space-y-6">
@@ -245,7 +319,7 @@ export function MonthlyPaymentsTab({
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-slate-500">Encaissé — {monthLabel(month)}</p>
-            <p className="text-2xl font-bold text-emerald-600">{collected}€</p>
+            <p className="text-2xl font-bold text-emerald-600">{euros(collected)}</p>
           </CardContent>
         </Card>
         <Card>
@@ -268,8 +342,21 @@ export function MonthlyPaymentsTab({
           <CardContent className="p-4">
             <p className="text-sm text-slate-500">Tarifs</p>
             <p className="text-xs text-slate-600 mt-1">
-              Jeudi 10€ • Dimanche 20€ • Nouraniya 20€
+              Jeudi {euros(getGroupFee("Jeudi", tarifs, month))} · Dimanche{" "}
+              {euros(getGroupFee("Dimanche", tarifs, month))} · Nouraniya{" "}
+              {euros(getGroupFee("Lundi", tarifs, month))}
             </p>
+            {canManageTarifs && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2 h-7 px-2 text-xs"
+                onClick={() => setTarifsOuverts(true)}
+              >
+                Modifier
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -303,6 +390,8 @@ export function MonthlyPaymentsTab({
               <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <Input
                 value={search}
+                data-testid="recherche-paiements-zayed"
+                aria-label="Rechercher un élève"
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher…"
                 className="pl-8 w-48"
@@ -324,7 +413,7 @@ export function MonthlyPaymentsTab({
               </thead>
               <tbody>
                 {rows.map((row) => {
-                  const paid = Boolean(row.paymentId);
+                  const paid = Boolean(row.paiement);
                   const isExcluded = row.isExcluded;
                   return (
                     <tr
@@ -346,7 +435,20 @@ export function MonthlyPaymentsTab({
                             : row.member.group}
                         </Badge>
                       </td>
-                      <td className="py-3 pr-4 font-semibold">{row.fee}€</td>
+                      <td className="py-3 pr-4 font-semibold">
+                        {euros(row.fee)}
+                        {paid && row.montantPaye != null && (
+                          <span
+                            className={`ml-2 text-xs font-normal ${
+                              row.montantPaye > row.fee
+                                ? "text-emerald-600"
+                                : "text-slate-500"
+                            }`}
+                          >
+                            reçu {euros(row.montantPaye)}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3 pr-4">
                         {isExcluded ? (
                           <Badge
@@ -383,8 +485,19 @@ export function MonthlyPaymentsTab({
                               <button
                                 type="button"
                                 disabled={busyId === row.member.id}
-                                onClick={() => (paid ? unmark(row) : markPaid(row))}
-                                title={paid ? "Annuler le paiement" : "Marquer payé"}
+                                onClick={() =>
+                                  paid
+                                    ? unmark(row)
+                                    : setPaiementEnCours({
+                                        row,
+                                        montant: row.fee,
+                                      })
+                                }
+                                title={
+                                  paid
+                                    ? "Annuler le paiement"
+                                    : "Encaisser le paiement"
+                                }
                                 className={`h-10 w-10 rounded-xl flex items-center justify-center border transition-colors disabled:opacity-50 ${
                                   paid
                                     ? "bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600"
@@ -422,47 +535,32 @@ export function MonthlyPaymentsTab({
         </CardContent>
       </Card>
 
-      <Card
-        className={
-          lateRows.length > 0 ? "border-rose-200" : "border-emerald-200"
-        }
-      >
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            Retardataires — {monthLabel(month)}
-            <Badge
-              className={
-                lateRows.length > 0
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-emerald-100 text-emerald-700"
-              }
-            >
-              {lateRows.length}
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {lateRows.length === 0 ? (
-            <p className="text-sm text-emerald-700">
-              Tous les élèves sont à jour pour {monthLabel(month)}.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {lateRows.map((r) => (
-                <Badge
-                  key={r.member.id}
-                  variant="outline"
-                  className="bg-rose-50 text-rose-700 border-rose-200"
-                >
-                  {capitalize(r.member.firstName)}{" "}
-                  {r.member.lastName.toUpperCase()} • {r.member.group} •{" "}
-                  {r.fee}€
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <DialoguePaiementZayed
+        membre={paiementEnCours?.row.member ?? null}
+        mois={monthLabel(month)}
+        tarif={paiementEnCours?.row.fee ?? 0}
+        onClose={() => setPaiementEnCours(null)}
+        onValider={async (montant) => {
+          if (!paiementEnCours) return;
+          await markPaid(paiementEnCours.row, montant);
+        }}
+      />
+
+      <DialogueTarifsZayed
+        open={tarifsOuverts}
+        tarifs={tarifs}
+        groupes={[...GROUPES_TARIFS]}
+        onClose={() => setTarifsOuverts(false)}
+        onSave={async (nouveaux) => {
+          const partage = await enregistrer(nouveaux);
+          toast.success(
+            partage
+              ? "Tarifs enregistrés"
+              : "Tarifs enregistrés localement"
+          );
+          return partage;
+        }}
+      />
     </div>
   );
 }

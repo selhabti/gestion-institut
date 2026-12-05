@@ -37,7 +37,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    trace: "on",
+    video: "on",
     screenshot: "only-on-failure",
   },
   webServer: isLocal

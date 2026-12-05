@@ -36,7 +36,6 @@ import { motion } from "framer-motion";
 import type { Event, EventType, EventFormData } from "@/types/event";
 import { useEvents } from "@/hooks/useEvents";
 import { FinanceTab } from "./FinanceTab";
-import { CashRegisterTab } from "./CashRegisterTab";
 import { RegistrationForm } from "@/components/members";
 import { useStaff, type AppRole } from "@/hooks/useStaff";
 import { getCurrentInstitutId, getInstitutGroups } from "@/lib/institutes";
@@ -65,13 +64,13 @@ interface AdminTabProps {
 }
 
 export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMembers, loadingArchived, onLoadArchived, onAddMember, onDataChanged }: AdminTabProps) => {
-  const [adminSubTab, setAdminSubTab] = useState<"events" | "finance" | "cash" | "registration" | "staff" | "paiements">("events");
-  const { staff, loading: staffLoading, isSuperAdmin, updateRole, updatePermissions, removeStaff } = useStaff();
+  const [adminSubTab, setAdminSubTab] = useState<"events" | "finance" | "registration" | "staff" | "paiements">("events");
+  const { staff, loading: staffLoading, currentRole, isSuperAdmin, updateRole, updatePermissions, removeStaff } = useStaff();
   const isAttanzil = getCurrentInstitutId() === "attanzil";
   const institutGroups = getInstitutGroups();
 
   useEffect(() => {
-    if ((adminSubTab === "events" || adminSubTab === "cash") && archivedMembers === undefined && onLoadArchived) {
+    if (adminSubTab === "events" && archivedMembers === undefined && onLoadArchived) {
       onLoadArchived();
     }
   }, [adminSubTab, archivedMembers, onLoadArchived]);
@@ -278,17 +277,6 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
           Paiements
         </button>
         <button
-          onClick={() => setAdminSubTab("cash")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-colors ${
-            adminSubTab === "cash"
-              ? "bg-indigo-600 text-white"
-              : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          <Euro className="h-4 w-4" />
-          Encaissements
-        </button>
-        <button
           onClick={() => setAdminSubTab("finance")}
           className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-colors ${
             adminSubTab === "finance"
@@ -330,7 +318,13 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
             onDataChanged={onDataChanged}
           />
         ) : (
-          <MonthlyPaymentsTab members={members} onDataChanged={onDataChanged} />
+          <MonthlyPaymentsTab
+            members={members}
+            onDataChanged={onDataChanged}
+            canManageTarifs={
+              currentRole === "admin" || currentRole === "super_admin"
+            }
+          />
         )
       ) : adminSubTab === "finance" ? (
         <FinanceTab
@@ -338,8 +332,6 @@ export const AdminTab = ({ user, shareMode, members, onRestoreMember, archivedMe
           onRefresh={onDataChanged}
           onManagePlans={() => setAdminSubTab("paiements")}
         />
-      ) : adminSubTab === "cash" ? (
-        <CashRegisterTab members={members} />
       ) : adminSubTab === "registration" ? (
         shareMode ? (
           <Card>
