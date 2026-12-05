@@ -111,10 +111,45 @@ jobs:
           enablement: true
 
       - name: Upload artifact
+        id: upload
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          retention-days: 1
+
+      # L'API des artefacts peut mettre quelques secondes à exposer l'artefact
+      # au step suivant. On attend explicitement l'artefact de CE run avant de
+      # lancer deploy-pages, sinon on obtient "No artifacts named github-pages".
+      - name: Wait for Pages artifact
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        with:
+          script: |
+            const artifactId = Number(process.env.ARTIFACT_ID);
+            if (!artifactId) {
+              throw new Error("upload-pages-artifact n'a retourné aucun artifact_id");
+            }
+            for (let i = 0; i < 15; i++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId
+              });
+              const artifact = data.artifacts.find(
+                (a) => a.id === artifactId && a.name === "github-pages" && !a.expired
+              );
+              if (artifact) {
+                console.log(`Artefact github-pages prêt (id ${artifact.id}).`);
+                return;
+              }
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+            }
+            throw new Error("L'artefact github-pages du run n'est pas visible après 30 s.");
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
+          timeout: 600000
