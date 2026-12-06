@@ -88,9 +88,10 @@ export function MonthlyPaymentsTab({
 }: MonthlyPaymentsTabProps) {
   const [search, setSearch] = useState("");
   const [groupeFiltre, setGroupeFiltre] = useState("tous");
+  const [statutFiltre, setStatutFiltre] = useState("tous");
   const [month, setMonth] = useState(currentMonth);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payǸ)
+  // Overrides locaux : `${month}:${memberId}` -> paymentId (null = non payé)
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
   const [montants, setMontants] = useState<Record<string, number>>({});
   const [paiementEnCours, setPaiementEnCours] = useState<{
@@ -178,6 +179,16 @@ export function MonthlyPaymentsTab({
 
   const activeRows = rows.filter((r) => !r.isExcluded);
   const lateRows = activeRows.filter((r) => r.reste > 0);
+  const rowsAffichees = rows.filter((r) => {
+    if (statutFiltre === "retard") return r.reste > 0;
+    if (statutFiltre === "partiel") {
+      return Boolean(r.paiement) && r.reste > 0;
+    }
+    if (statutFiltre === "paye") {
+      return Boolean(r.paiement) && r.reste === 0;
+    }
+    return true;
+  });
 
   const markPaid = async (row: LignePaiement, montant: number) => {
     setBusyId(row.member.id);
@@ -203,7 +214,7 @@ export function MonthlyPaymentsTab({
           [`${month}:${row.member.id}`]: montant,
         }));
         toast.success(
-          `Paiement de ${euros(montant)} enregistrǸ pour ${monthLabel(month)}`
+          `Paiement de ${euros(montant)} enregistré pour ${monthLabel(month)}`
         );
         onDataChanged?.();
         return;
@@ -238,7 +249,7 @@ export function MonthlyPaymentsTab({
         [`${month}:${row.member.id}`]: montant,
       }));
       toast.success(
-        `Paiement de ${euros(montant)} enregistrǸ pour ${monthLabel(month)}`
+        `Paiement de ${euros(montant)} enregistré pour ${monthLabel(month)}`
       );
       onDataChanged?.();
     } catch (error) {
@@ -438,6 +449,17 @@ export function MonthlyPaymentsTab({
                 </option>
               ))}
             </select>
+            <select
+              value={statutFiltre}
+              onChange={(event) => setStatutFiltre(event.target.value)}
+              aria-label="Filtrer par statut"
+              className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700"
+            >
+              <option value="tous">Tous les statuts</option>
+              <option value="retard">Retardataires seulement</option>
+              <option value="partiel">Partiels seulement</option>
+              <option value="paye">Payés seulement</option>
+            </select>
             <div className="relative">
               <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <Input
@@ -464,7 +486,7 @@ export function MonthlyPaymentsTab({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
+                {rowsAffichees.map((row) => {
                   const paid = Boolean(row.paiement);
                   const partiel = paid && row.reste > 0;
                   const isExcluded = row.isExcluded;
@@ -521,7 +543,7 @@ export function MonthlyPaymentsTab({
                           </Badge>
                         ) : paid ? (
                           <Badge className="bg-emerald-500 text-white">
-                            PayǸ
+                            Payé
                           </Badge>
                         ) : (
                           <Badge className="bg-rose-50 text-rose-700 border-rose-200">
@@ -607,7 +629,7 @@ export function MonthlyPaymentsTab({
                     </tr>
                   );
                 })}
-                {rows.length === 0 && (
+                {rowsAffichees.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-6 text-center text-slate-400">
                       Aucun élève
