@@ -29,14 +29,14 @@ export const HeroSection = ({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="mb-10"
+      className="mb-6 lg:mb-10"
     >
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+      <div className="mb-5 lg:mb-8">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900">
           Suivi des élèves
         </h1>
-        <p className="mt-2 text-slate-500">
-          Présences • Paiements • Statistiques
+        <p className="mt-1.5 text-sm text-slate-500 lg:mt-2">
+          Présences · Paiements · Statistiques
         </p>
       </div>
 

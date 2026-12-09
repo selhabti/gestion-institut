@@ -1,0 +1,135 @@
+/*
+ * Refonte visuelle Zayed — première passe.
+ * Thème isolé : aucune règle ne s'applique si l'institut Zayed n'est pas actif.
+ */
+
+.theme-zayed {
+  --background: 42 35% 96%;
+  --foreground: 164 25% 13%;
+  --card: 42 45% 99%;
+  --card-foreground: 164 25% 13%;
+  --popover: 42 45% 99%;
+  --popover-foreground: 164 25% 13%;
+  --primary: 168 64% 27%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 42 28% 93%;
+  --secondary-foreground: 164 25% 18%;
+  --muted: 42 24% 92%;
+  --muted-foreground: 164 10% 43%;
+  --accent: 166 38% 91%;
+  --accent-foreground: 168 64% 23%;
+  --border: 39 27% 86%;
+  --input: 39 27% 86%;
+  --ring: 168 64% 27%;
+  --success: 152 56% 37%;
+  --warning: 38 63% 48%;
+  --z-gold: #c7a35a;
+  --z-ink: #17231f;
+  --z-muted: #68766f;
+  --z-paper: #fffdf8;
+  --z-line: #e7dfd0;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.theme-zayed .bg-white,
+.theme-zayed .bg-white\/95 {
+  background-color: var(--z-paper);
+}
+
+.theme-zayed .bg-slate-50,
+.theme-zayed .bg-slate-50\/50,
+.theme-zayed .bg-slate-50\/60,
+.theme-zayed .bg-slate-100 {
+  background-color: #f3eee4;
+}
+
+.theme-zayed .bg-slate-200 {
+  background-color: #e9e0d2;
+}
+
+.theme-zayed .border-slate-200,
+.theme-zayed .border-slate-200\/70,
+.theme-zayed .border-slate-200\/80 {
+  border-color: var(--z-line);
+}
+
+.theme-zayed .text-slate-900,
+.theme-zayed .text-slate-800 {
+  color: var(--z-ink);
+}
+
+.theme-zayed .text-slate-700,
+.theme-zayed .text-slate-600 {
+  color: #4b5b54;
+}
+
+.theme-zayed .text-slate-500,
+.theme-zayed .text-slate-400 {
+  color: var(--z-muted);
+}
+
+.theme-zayed .text-blue-600,
+.theme-zayed .text-indigo-600,
+.theme-zayed .text-blue-700,
+.theme-zayed .text-indigo-700 {
+  color: hsl(var(--primary));
+}
+
+.theme-zayed .bg-blue-600,
+.theme-zayed .bg-indigo-600 {
+  background-color: hsl(var(--primary));
+}
+
+.theme-zayed .hover\:bg-blue-700:hover,
+.theme-zayed .hover\:bg-indigo-700:hover {
+  background-color: #0b5f59;
+}
+
+.theme-zayed .ring-blue-200,
+.theme-zayed .border-blue-200,
+.theme-zayed .border-indigo-200 {
+  border-color: #b8d9d0;
+}
+
+.theme-zayed header {
+  background-color: rgb(255 253 248 / 0.9);
+  border-bottom-color: var(--z-line);
+}
+
+.theme-zayed header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, hsl(var(--primary)), var(--z-gold));
+  opacity: 0.7;
+}
+
+.theme-zayed h1,
+.theme-zayed h2,
+.theme-zayed h3 {
+  letter-spacing: -0.025em;
+}
+
+.theme-zayed [role="tablist"] {
+  background-color: #eee7db !important;
+  border-color: var(--z-line) !important;
+}
+
+.theme-zayed [role="tab"][data-state="active"] {
+  color: hsl(var(--primary));
+}
+
+.theme-zayed .surface {
+  background-color: var(--z-paper);
+  border-color: var(--z-line);
+}
+
+.theme-zayed input,
+.theme-zayed select {
+  border-color: var(--z-line);
+  background-color: var(--z-paper);
+}

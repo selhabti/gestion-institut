@@ -61,11 +61,13 @@ function InstitutDashboard() {
 function AppRoutes() {
   // useLocation force un re-render à chaque navigation
   useLocation();
-  const hasInstitut =
-    typeof window !== "undefined" && getCurrentInstitutId() !== null;
+  const institutId =
+    typeof window !== "undefined" ? getCurrentInstitutId() : null;
+  const hasInstitut = institutId !== null;
+  const themeClass = institutId === "zayed" ? "theme-zayed" : "";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={`${themeClass} min-h-screen bg-background`}>
       <Routes>
         {/* Choix de l'institut pour se connecter (global) */}
         <Route path="/login" element={<LoginChoice />} />

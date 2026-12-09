@@ -43,7 +43,7 @@ export const DashboardTab = ({
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 lg:space-y-12">
       <SessionInfoCard
         selectedGroup={selectedGroup}
         loading={loading}
@@ -71,7 +71,7 @@ export const DashboardTab = ({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
       >
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-black/10 shadow-2xl p-8">
+        <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-black/10 shadow-2xl p-5 lg:p-8">
           <div className="flex items-center gap-4 mb-8">
             <div className="p-4 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl shadow-xl">
               <Zap className="h-9 w-9 text-white" />

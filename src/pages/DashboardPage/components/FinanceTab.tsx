@@ -526,7 +526,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center gap-2 text-blue-600 mb-2">

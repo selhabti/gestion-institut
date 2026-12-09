@@ -39,15 +39,15 @@ export const AppHeader = ({
       transition={{ type: "spring", stiffness: 320, damping: 32 }}
       className="sticky top-0 z-50 bg-white/85 backdrop-blur-xl border-b border-slate-200/70"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-20 items-center justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 2xl:h-20 items-center justify-between gap-4">
           {/* Logo + noms */}
           <div className="flex items-center gap-3 min-w-0">
             {institut?.logoUrl ? (
               <img
                 src={institut.logoUrl}
                 alt="Logo"
-                className="h-12 w-12 rounded-xl object-cover ring-1 ring-black/5 shadow-sm"
+                className="h-10 w-10 2xl:h-12 2xl:w-12 rounded-xl object-cover ring-1 ring-black/5 shadow-sm"
               />
             ) : (
               <div className="h-12 w-12 rounded-xl bg-slate-100 ring-1 ring-slate-200 flex items-center justify-center text-slate-400">
@@ -70,7 +70,7 @@ export const AppHeader = ({
             <img
               src={base + "Institut_logo.webp"}
               alt="Institut"
-              className="hidden lg:block h-12 w-auto opacity-90 select-none"
+              className="hidden 2xl:block h-12 w-auto opacity-90 select-none"
             />
           )}
 

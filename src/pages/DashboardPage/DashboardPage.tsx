@@ -385,18 +385,16 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
   return (
     <div className="min-h-screen bg-slate-50">
       <ErrorBoundary>
-      <div className="flex items-center justify-between">
-  <AppHeader
-    user={user}
-    shareMode={shareMode}
-    onShareModeChange={setShareMode}
-    onSignOut={handleSignOut}
-  />
-  <ProfessorButton variant="outline" size="sm" className="ml-4" />
-</div>
+        <AppHeader
+          user={user}
+          shareMode={shareMode}
+          onShareModeChange={setShareMode}
+          onSignOut={handleSignOut}
+          extraAction={<ProfessorButton variant="outline" size="sm" />}
+        />
       </ErrorBoundary>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <div className="flex items-center text-sm text-slate-500 bg-white/50 backdrop-blur-sm rounded-lg px-4 py-2 border border-slate-200/50">
           <span className="font-medium text-slate-700">Institut</span>
           <ChevronRight className="h-3 w-3 mx-2 text-slate-400" />
@@ -426,7 +424,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 lg:pt-8 lg:pb-20">
         <HeroSection
           selectedDate={selectedDate}
           selectedGroup={selectedGroup}
@@ -466,7 +464,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
           onValueChange={handleTabChange}
           className="space-y-4 sm:space-y-6"
         >
-          <TabsList className="grid grid-cols-4 w-full h-14 bg-slate-100 rounded-2xl p-1.5 gap-1.5 border border-slate-200/70">
+          <TabsList className="grid grid-cols-4 w-full h-12 sm:h-14 bg-slate-100 rounded-2xl p-1.5 gap-1.5 border border-slate-200/70">
             {/* Tab Tableau de bord */}
             <TabsTrigger
               value="dashboard"
@@ -550,7 +548,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
           </TabsList>
 
           {/* Tab Dashboard */}
-          <TabsContent value="dashboard" className="mt-8">
+          <TabsContent value="dashboard" className="mt-5 sm:mt-8">
             <DashboardTab
               loading={loading}
               sessionMembers={sessionMembers}
@@ -565,7 +563,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
           </TabsContent>
 
           {/* Tab Members */}
-          <TabsContent value="members" className="mt-8">
+          <TabsContent value="members" className="mt-5 sm:mt-8">
             <MembersTab
               shareMode={shareMode}
               selectedGroup={todayGroupLabel}
@@ -588,7 +586,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
 
           {/* Tab Attendance */}
 {/* Tab Attendance */}
-<TabsContent value="attendance" className="mt-8">
+<TabsContent value="attendance" className="mt-5 sm:mt-8">
   <AttendanceTab
     filteredMembers={filteredMembers}
     selectedGroup={selectedGroup}
@@ -615,7 +613,7 @@ const handleSaveProfessorSession = useCallback((session: { startTime: string; en
 </TabsContent>
 
           {/* Tab Admin */}
-          <TabsContent value="admin" className="mt-8">
+          <TabsContent value="admin" className="mt-5 sm:mt-8">
   <div className="space-y-6">
     <AdminTab
       user={user}
