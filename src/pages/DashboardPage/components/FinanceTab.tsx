@@ -6,7 +6,7 @@ import {
   Users, TrendingUp, TrendingDown,
   Download, AlertTriangle, CheckCircle, XCircle,
   Clock, Euro, FileSpreadsheet, Target, RefreshCw,
-  EyeOff, RotateCcw, CreditCard,
+  EyeOff, RotateCcw, CreditCard, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { professorHoursService } from "@/services/professorHoursService";
 import { SessionsTable } from "@/components/professor/SessionsTable";
@@ -18,7 +18,6 @@ import { formatDateForInput } from "@/utils/dateUtils";
 import type { Member } from "@/types/member";
 import type { ProfessorSession } from "@/types/professorHours";
 
-const MONTHLY_FEE = 20;
 const HOURLY_RATE = 30;
 
 const formatDue = (date: string | null): string =>
@@ -60,6 +59,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
   const [groupeFiltre, setGroupeFiltre] = useState("tous");
+  const [resumeOuvert, setResumeOuvert] = useState(false);
   const [professorSessions, setProfessorSessions] = useState<ProfessorSession[]>([]);
   const [sessionsParMois, setSessionsParMois] = useState<
     Record<string, ProfessorSession[]>
@@ -105,6 +105,10 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
   }, [selYear, selMonth, refreshKey]);
 
   useEffect(() => {
+    if (!resumeOuvert) {
+      setLoadingResume(false);
+      return;
+    }
     let actif = true;
     const loadResume = async () => {
       setLoadingResume(true);
@@ -131,7 +135,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     return () => {
       actif = false;
     };
-  }, [moisResume, refreshKey]);
+  }, [moisResume, refreshKey, resumeOuvert]);
 
   const financeData = useMemo(() => {
     const membresFiltres = members.filter(
@@ -255,7 +259,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     for (const membre of activeMembers) {
       const recu = (membre.payments || [])
         .filter((p) => p.date && p.date.startsWith(selectedMonth))
-        .reduce((sum, p) => sum + Number(p.amount || MONTHLY_FEE), 0);
+        .reduce((sum, p) => sum + Number(p.amount ?? 0), 0);
       paiementsParMembre.set(membre.id, recu);
     }
     const paiementComplet = activeMembers.filter((m) => {
@@ -272,7 +276,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
       0
     );
     const collectedRevenue = paymentsThisMonth.reduce(
-      (sum, p) => sum + (p.amount || MONTHLY_FEE),
+      (sum, p) => sum + Number(p.amount ?? 0),
       0
     );
     const netMargin = collectedRevenue - professorCost;
@@ -318,7 +322,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
           return (
             sum +
             paiements.reduce(
-              (total, paiement) => total + Number(paiement.amount || MONTHLY_FEE),
+              (total, paiement) => total + Number(paiement.amount ?? 0),
               0
             )
           );
@@ -342,9 +346,10 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
 
   const resumeAffiche = resumeMensuel.filter(
     (ligne) =>
-      ligne.mois === currentMonthStr ||
-      ligne.collecte !== 0 ||
-      ligne.heures !== 0
+      ligne.mois >= "2026-10" &&
+      (ligne.mois === currentMonthStr ||
+        ligne.collecte !== 0 ||
+        ligne.heures !== 0)
   );
 
   const monthLabel = new Date(selYear, selMonth - 1).toLocaleDateString("fr-FR", {
@@ -401,7 +406,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
               m.group,
               m.city || "",
               payment ? "Payé" : "En attente",
-              payment ? `${payment.amount || MONTHLY_FEE}€` : "0€",
+              payment ? `${payment.amount ?? 0}€` : "0€",
             ];
           }),
         ];
@@ -625,16 +630,33 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <FileSpreadsheet className="h-5 w-5 text-indigo-600" />
-            Synthèse mensuelle
-          </CardTitle>
-          <CardDescription>
-            Collecte réelle, coût du professeur et reste de chaque mois
-            (collecte − coût professeur).
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileSpreadsheet className="h-5 w-5 text-indigo-600" />
+              Synthèse mensuelle
+            </CardTitle>
+            <CardDescription>
+              Depuis octobre 2026 — collecte réelle, coût du professeur et
+              reste de chaque mois (collecte − coût professeur).
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="btn-synthese-mensuelle"
+            onClick={() => setResumeOuvert((ouvert) => !ouvert)}
+          >
+            {resumeOuvert ? (
+              <ChevronUp className="h-4 w-4 mr-1" />
+            ) : (
+              <ChevronDown className="h-4 w-4 mr-1" />
+            )}
+            {resumeOuvert ? "Masquer" : "Afficher"}
+          </Button>
         </CardHeader>
+        {resumeOuvert && (
         <CardContent>
           {loadingResume ? (
             <p className="py-4 text-sm text-slate-500">Chargement…</p>
@@ -697,6 +719,7 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
             </div>
           )}
         </CardContent>
+        )}
       </Card>
 
       {isAttanzil ? (
