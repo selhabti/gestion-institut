@@ -27,6 +27,9 @@ const formatDue = (date: string | null): string =>
 const formatPaidAt = (value: string | null | undefined): string =>
   value ? new Date(value).toLocaleDateString("fr-FR") : "—";
 
+const euros = (valeur: number): string =>
+  `${valeur.toFixed(2).replace(".", ",")} €`;
+
 interface FinanceTabProps {
   members: Member[];
   onRefresh?: () => void;
@@ -58,11 +61,31 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
   const [groupeFiltre, setGroupeFiltre] = useState("tous");
   const [professorSessions, setProfessorSessions] = useState<ProfessorSession[]>([]);
+  const [sessionsParMois, setSessionsParMois] = useState<
+    Record<string, ProfessorSession[]>
+  >({});
   const [loadingSessions, setLoadingSessions] = useState(true);
+  const [loadingResume, setLoadingResume] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const { excluded, exclude, include } = usePaymentExclusions(selectedMonth);
   const { tarifs } = usePaymentTarifs();
   const groupesDisponibles = getInstitutGroups();
+
+  const moisResume = useMemo(() => {
+    const mois = new Set<string>();
+    for (let i = 0; i < 12; i += 1) {
+      const date = new Date(currentYear, currentMonth - 1 - i, 1);
+      mois.add(
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
+      );
+    }
+    for (const membre of members) {
+      for (const paiement of membre.payments || []) {
+        if (paiement.date) mois.add(paiement.date.slice(0, 7));
+      }
+    }
+    return [...mois].sort((a, b) => b.localeCompare(a));
+  }, [members, currentYear, currentMonth]);
 
   const selYear = parseInt(selectedMonth.split("-")[0]);
   const selMonth = parseInt(selectedMonth.split("-")[1]);
@@ -80,6 +103,35 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     };
     load();
   }, [selYear, selMonth, refreshKey]);
+
+  useEffect(() => {
+    let actif = true;
+    const loadResume = async () => {
+      setLoadingResume(true);
+      const entrees = await Promise.all(
+        moisResume.map(async (mois) => {
+          const [annee, numeroMois] = mois.split("-").map(Number);
+          try {
+            const sessions = await professorHoursService.getSessionsByMonth(
+              annee,
+              numeroMois
+            );
+            return [mois, sessions] as const;
+          } catch {
+            return [mois, [] as ProfessorSession[]] as const;
+          }
+        })
+      );
+      if (actif) {
+        setSessionsParMois(Object.fromEntries(entrees));
+        setLoadingResume(false);
+      }
+    };
+    void loadResume();
+    return () => {
+      actif = false;
+    };
+  }, [moisResume, refreshKey]);
 
   const financeData = useMemo(() => {
     const membresFiltres = members.filter(
@@ -255,6 +307,45 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
     isAttanzil,
     today,
   ]);
+
+  const resumeMensuel = useMemo(
+    () =>
+      moisResume.map((mois) => {
+        const collecte = members.reduce((sum, membre) => {
+          const paiements = (membre.payments || []).filter(
+            (p) => p.date?.slice(0, 7) === mois
+          );
+          return (
+            sum +
+            paiements.reduce(
+              (total, paiement) => total + Number(paiement.amount || MONTHLY_FEE),
+              0
+            )
+          );
+        }, 0);
+
+        const sessions = sessionsParMois[mois] ?? [];
+        const heures = sessions
+          .filter((session) => session.status !== "cancelled")
+          .reduce((sum, session) => sum + session.actualHours, 0);
+
+        return {
+          mois,
+          collecte,
+          heures,
+          coutProf: heures * HOURLY_RATE,
+          reste: collecte - heures * HOURLY_RATE,
+        };
+      }),
+    [moisResume, members, sessionsParMois]
+  );
+
+  const resumeAffiche = resumeMensuel.filter(
+    (ligne) =>
+      ligne.mois === currentMonthStr ||
+      ligne.collecte !== 0 ||
+      ligne.heures !== 0
+  );
 
   const monthLabel = new Date(selYear, selMonth - 1).toLocaleDateString("fr-FR", {
     month: "long",
@@ -532,6 +623,81 @@ export const FinanceTab = ({ members, onRefresh, onManagePlans }: FinanceTabProp
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <FileSpreadsheet className="h-5 w-5 text-indigo-600" />
+            Synthèse mensuelle
+          </CardTitle>
+          <CardDescription>
+            Collecte réelle, coût du professeur et reste de chaque mois
+            (collecte − coût professeur).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingResume ? (
+            <p className="py-4 text-sm text-slate-500">Chargement…</p>
+          ) : resumeAffiche.length === 0 ? (
+            <p className="py-4 text-sm text-slate-500">
+              Aucune donnée mensuelle disponible.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table
+                className="w-full min-w-[620px] text-sm"
+                data-testid="synthese-mensuelle"
+              >
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase tracking-wide text-slate-500">
+                    <th className="pb-3 pr-4 font-medium">Mois</th>
+                    <th className="pb-3 pr-4 font-medium">Collecté</th>
+                    <th className="pb-3 pr-4 font-medium">Coût professeur</th>
+                    <th className="pb-3 font-medium">Reste</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumeAffiche.map((ligne) => {
+                    const label = new Date(
+                      `${ligne.mois}-01T00:00:00`
+                    ).toLocaleDateString("fr-FR", {
+                      month: "long",
+                      year: "numeric",
+                    });
+                    return (
+                      <tr
+                        key={ligne.mois}
+                        className="border-b last:border-0 hover:bg-slate-50"
+                      >
+                        <td className="py-3 pr-4 font-medium capitalize">
+                          {label}
+                        </td>
+                        <td className="py-3 pr-4 text-emerald-700">
+                          {euros(ligne.collecte)}
+                        </td>
+                        <td className="py-3 pr-4 text-slate-700">
+                          {euros(ligne.coutProf)}
+                          <span className="ml-1 text-xs text-slate-400">
+                            ({ligne.heures}h)
+                          </span>
+                        </td>
+                        <td
+                          className={`py-3 font-semibold ${
+                            ligne.reste >= 0 ? "text-emerald-700" : "text-red-700"
+                          }`}
+                        >
+                          {ligne.reste >= 0 ? "+" : ""}
+                          {euros(ligne.reste)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {isAttanzil ? (
         <Card>
